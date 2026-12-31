@@ -6,7 +6,7 @@ mod common;
 use eframe::egui::{Event, Key, Modifiers, ViewportCommand, ViewportId, os::OperatingSystem};
 use egui_kittest::{Harness, kittest::Queryable};
 use eigenkreide::{App, Settings, bench::Bench};
-use kreide_engine::{EigenKleid, Input};
+use kreide_engine::{Eigenkleid, Input};
 use std::{
     fs,
     io::{BufRead, BufReader, Write},
@@ -148,7 +148,7 @@ fn menus_do_their_work() {
     });
 
     let gpu = common::gpu();
-    let engine = Box::new(EigenKleid::start(&work, || {}));
+    let engine = Box::new(Eigenkleid::start(&work, || {}));
     let mut app = App::new(engine, Default::default(), Some(gpu.clone()), Settings::load(&Default::default(), None));
     app.answer_files = Some(|a| {
         let texts = vec![Path::new(&a.path).join("steps.m").to_string_lossy().into_owned()];
@@ -260,9 +260,9 @@ fn menus_do_their_work() {
     click(&mut h, "other bench");
     assert!(asked.join().unwrap().contains("show"));
 
-    menu(&mut h, "Help", "About EigenKreide");
+    menu(&mut h, "Help", "About Eigenkreide");
     assert_eq!((count(&h, "Licenses and third-party notices"), count(&h, "THIRD-PARTY NOTICES")), (1, 1));
-    assert!(h.query_all_by_label_contains("With EigenKleid 2.").count() == 1);
+    assert!(h.query_all_by_label_contains("With Eigenkleid 2.").count() == 1);
     save(&mut h, "about.png");
     click(&mut h, "Close window");
     menu(&mut h, "Help", "Keyboard Shortcuts");

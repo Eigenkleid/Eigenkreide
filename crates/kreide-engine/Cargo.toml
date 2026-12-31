@@ -1,6 +1,6 @@
 [package]
 name = "kreide-engine"
-description = "Interpreter thread and snapshots for EigenKreide, without a user interface"
+description = "Interpreter thread and snapshots for Eigenkreide, without a user interface"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-//! The user interface of EigenKreide. It knows the interpreter only through `kreide_engine::Engine`.
+//! The user interface of Eigenkreide. It knows the interpreter only through `kreide_engine::Engine`.
 
 pub mod about;
 pub mod bench;
@@ -617,7 +617,7 @@ impl App {
         let items: Vec<String> = buttons.iter().map(|b| b.to_string()).collect();
         let ask = Ask {
             kind: AskKind::Question,
-            title: "EigenKreide".into(),
+            title: "Eigenkreide".into(),
             text: text.into(),
             defaults: items[..1].to_vec(),
             items,

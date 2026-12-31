@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
-//! Controls, points and dialogs of programs that run in EigenKleid.
+//! Controls, points and dialogs of programs that run in Eigenkleid.
 mod common;
 
 use eframe::egui::{Event, Key, Modifiers, Pos2, Rect, accesskit::Role, pos2, vec2};
 use egui_kittest::{Harness, kittest::Queryable};
 use eigenkreide::{App, Settings};
-use kreide_engine::{EigenKleid, Input};
+use kreide_engine::{Eigenkleid, Input};
 use std::time::{Duration, Instant};
 
 fn window() -> Harness<'static, App> {
     let gpu = common::gpu();
-    let engine = EigenKleid::start(&common::folder(), || {});
+    let engine = Eigenkleid::start(&common::folder(), || {});
     let app =
         App::new(Box::new(engine), Default::default(), Some(gpu.clone()), Settings::load(&Default::default(), None));
     let mut h = Harness::builder()

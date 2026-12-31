@@ -176,7 +176,7 @@ fn fill(s: &Submenu, items: &[Item], place: &str) {
 fn system(s: System) -> PredefinedMenuItem {
     match s {
         System::Services => PredefinedMenuItem::services(None),
-        System::Hide => PredefinedMenuItem::hide(Some("Hide EigenKreide")),
+        System::Hide => PredefinedMenuItem::hide(Some("Hide Eigenkreide")),
         System::HideOthers => PredefinedMenuItem::hide_others(None),
         System::ShowAll => PredefinedMenuItem::show_all(None),
         System::AllToFront => PredefinedMenuItem::bring_all_to_front(None),

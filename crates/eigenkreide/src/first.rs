@@ -33,7 +33,7 @@ impl Question {
         let f = &self.first;
         let path = |ui: &mut Ui, text: &str| drop(ui.add(Label::new(RichText::new(text).monospace()).wrap()));
         if let Some(old) = f.old_folder() {
-            ui.label("The program EigenRab2 has the new name EigenKreide. About to move the folder");
+            ui.label("The program EigenRab2 has the new name Eigenkreide. About to move the folder");
             path(ui, &old.to_string_lossy());
             ui.label("with your settings, history and workbenches to");
             path(ui, &kreide_engine::user_folder().unwrap_or_default().to_string_lossy());
@@ -148,7 +148,7 @@ impl eframe::App for Window<'_> {
 /// Shows the question in a window of its own; false when the user wants to quit.
 pub fn ask(first: FirstStart, mut options: eframe::NativeOptions) -> eframe::Result<bool> {
     options.viewport = egui::ViewportBuilder::default()
-        .with_title("EigenKreide: first start")
+        .with_title("Eigenkreide: first start")
         .with_inner_size(SIZE)
         .with_icon(crate::icon())
         .with_app_id("eigenkreide");

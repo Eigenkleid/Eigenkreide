@@ -19,7 +19,7 @@ PROGRAM := target/release/eigenkreide
 COMMAND := target/release/eigenkleid
 
 # Cargo needs a complete path. Without a value here, the build uses the submodule.
-SUBMODULE := vendor/EigenKleid
+SUBMODULE := vendor/Eigenkleid
 ifneq ($(origin EIGENKLEID_DIR),undefined)
 override EIGENKLEID_DIR := $(abspath $(EIGENKLEID_DIR))
 export EIGENKLEID_DIR
@@ -41,12 +41,12 @@ MAN := share/man/man1
 NAME := eigenkreide-$(VERSION)
 IMAGE := $(DIST)/$(NAME)-image
 ifeq ($(SYSTEM),Darwin)
-PACKAGE := $(DIST)/EigenKreide-$(VERSION)-macos-$(MACHINE).dmg
+PACKAGE := $(DIST)/Eigenkreide-$(VERSION)-macos-$(MACHINE).dmg
 else
 PACKAGE := $(DIST)/$(NAME)-linux-$(MACHINE).tar.gz
 endif
 
-# The check for Linux does not compile EigenKleid, so it gives Cargo the results of that build.
+# The check for Linux does not compile Eigenkleid, so it gives Cargo the results of that build.
 LINUX := x86_64-unknown-linux-gnu
 # The Rust of rustup; the one of Homebrew has no parts for Linux.
 RUSTUP = $(dir $(shell rustup which --toolchain stable cargo))
@@ -55,13 +55,13 @@ SHIM := target.$(LINUX).eigenkleid
 .PHONY: help sources fetch upgrade app bundle tree test-install build run test fmt lint linux check package notarize install icon mcp clean
 
 help: ## Show this text
-	@echo "EigenKreide $(VERSION): make <target>"
+	@echo "Eigenkreide $(VERSION): make <target>"
 	@echo
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { sub(/:.*/, "", $$1); printf "  %-12s %s\n", $$1, $$2 }' Makefile
 	@echo
 	@echo "Settings:"
 	@echo "  ARGS=...          arguments for run, for example: make run ARGS=\"--empty .\""
-	@echo "  EIGENKLEID_DIR=.. folder of the EigenKleid sources (default: $(SUBMODULE))"
+	@echo "  EIGENKLEID_DIR=.. folder of the Eigenkleid sources (default: $(SUBMODULE))"
 	@echo "  OFFLINE=1         build without a network, after make fetch"
 	@echo "  PREFIX=...        folder for install (now: $(PREFIX))"
 	@echo "  SIGN=...          identity for the signature of the macOS package (default: none)"
@@ -86,7 +86,7 @@ fetch: sources ## Download all that a build needs, for OFFLINE=1
 build: sources ## Build target/release/eigenkreide and the command-line program target/release/eigenkleid
 	cargo build --release
 
-upgrade: ## Move the pin to the newest EigenKleid and build the program with it
+upgrade: ## Move the pin to the newest Eigenkleid and build the program with it
 	git submodule update --init --remote $(SUBMODULE)
 	cargo build --release
 	@git --no-pager diff --submodule=log $(SUBMODULE)
@@ -116,11 +116,11 @@ check: ## Do this before a commit: format check, lint and tests
 	$(MAKE) lint
 	$(MAKE) test
 
-app: build ## Make target/dist/EigenKreide.app for this Mac, without a certificate; only on macOS
+app: build ## Make target/dist/Eigenkreide.app for this Mac, without a certificate; only on macOS
 	@test "$(SYSTEM)" = Darwin || { echo "Only for macOS"; exit 1; }
-	rm -rf target/dist/EigenKreide.app
-	$(MAKE) bundle APP=target/dist/EigenKreide.app SIGN=-
-	@echo "The application is target/dist/EigenKreide.app"
+	rm -rf target/dist/Eigenkreide.app
+	$(MAKE) bundle APP=target/dist/Eigenkreide.app SIGN=-
+	@echo "The application is target/dist/Eigenkreide.app"
 
 # The application in APP. The command-line program is in Resources, because its folder "lib" has no code.
 bundle:
@@ -133,16 +133,16 @@ bundle:
 	ln -s eigenkleid $(APP)/Contents/Resources/bin/ek
 	cp $(ROOT_TEXT) $(APP)/Contents/Resources/lib/eigenkleid/
 	cp packaging/eigenkleid-root.txt $(APP)/Contents/Resources/eigenkleid-root/README.txt
-	packaging/icns.sh packaging/icon.png $(APP)/Contents/Resources/EigenKreide.icns
+	packaging/icns.sh packaging/icon.png $(APP)/Contents/Resources/Eigenkreide.icns
 	$(PROGRAM) --notices > $(APP)/Contents/Resources/$(NOTICES)
 	packaging/sign.sh "$(SIGN)" $(APP)
 
 package: build ## Make a package in target/dist: .dmg on macOS; .tar.gz, .deb and .rpm on Linux
 ifeq ($(SYSTEM),Darwin)
 	rm -rf $(DIST)/$(NAME)-image
-	$(MAKE) bundle APP=$(IMAGE)/EigenKreide.app
+	$(MAKE) bundle APP=$(IMAGE)/Eigenkreide.app
 	ln -sfn /Applications $(IMAGE)/Applications
-	packaging/image.sh $(IMAGE) $(IMAGE)/EigenKreide.app/Contents/Resources/EigenKreide.icns $(PACKAGE)
+	packaging/image.sh $(IMAGE) $(IMAGE)/Eigenkreide.app/Contents/Resources/Eigenkreide.icns $(PACKAGE)
 ifneq ($(SIGN),-)
 	codesign --force --sign "$(SIGN)" --timestamp $(PACKAGE)
 endif
@@ -159,7 +159,7 @@ endif
 notarize: ## Make a macOS package that opens on other Macs; needs SIGN and NOTARY_PROFILE
 	@test "$(SYSTEM)" = Darwin || { echo "Only for macOS"; exit 1; }
 	@test "$(SIGN)" != - && test -n "$(NOTARY_PROFILE)" || { echo "Set SIGN and NOTARY_PROFILE; README.md tells how."; exit 1; }
-	@test -z "$(EIGENKLEID_DIR)" || { echo "A notarized package needs the pinned EigenKleid, without EIGENKLEID_DIR."; exit 1; }
+	@test -z "$(EIGENKLEID_DIR)" || { echo "A notarized package needs the pinned Eigenkleid, without EIGENKLEID_DIR."; exit 1; }
 	@changes=$$(git status --porcelain --ignore-submodules=none) || exit 1; test -z "$$changes" || \
 	  { echo "Commit or remove these changes first:"; echo "$$changes"; exit 1; }
 	@tags=$$(git ls-remote --tags origin "refs/tags/$(VERSION)" "refs/tags/$(VERSION)^{}") || exit 1; \

@@ -1,4 +1,4 @@
-// EigenKreide: C interface of EigenKleid.
+// Eigenkreide: C interface of Eigenkleid.
 // SPDX-License-Identifier: MPL-2.0
 #ifndef KREIDE_H
 #define KREIDE_H
@@ -19,7 +19,7 @@ enum { KREIDE_OUTPUT = 0, KREIDE_ERROR = 1, KREIDE_REFRESH = 2, KREIDE_CLEAR = 3
 enum { KREIDE_OK = 0, KREIDE_FAILED = 1, KREIDE_INTERRUPTED = 2, KREIDE_INCOMPLETE = 3, KREIDE_EXIT = 4, KREIDE_LARGE = 5 };
 enum { KREIDE_OTHER = 0, KREIDE_NUMERIC = 1, KREIDE_LOGICAL = 2, KREIDE_CHAR = 3, KREIDE_CELL = 4 };
 
-// What the user did; kind is a value of EigenKleid::ui::Event::Kind.
+// What the user did; kind is a value of Eigenkleid::ui::Event::Kind.
 typedef struct kreide_input {
   int kind;
   uint64_t object;       // or the number of the request that gets the reply
@@ -39,7 +39,7 @@ typedef struct kreide_input {
   int cancelled;
 } kreide_input;
 
-// kind is a value of EigenKleid::ui::View::Kind; area is from the lower left corner of the figure.
+// kind is a value of Eigenkleid::ui::View::Kind; area is from the lower left corner of the figure.
 typedef struct kreide_view {
   int kind, on, visible, enabled, editable, multiline, multiple, transparent, border, open;
   int align;  // 0 left, 1 center, 2 right

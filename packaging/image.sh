@@ -13,7 +13,7 @@ sed 's/width="640" height="400">/width="1280" height="800">/' "$here/background.
 sips -s format tiff "$work/two.svg" --out "$work/two.tiff" > /dev/null
 sips -s dpiWidth 144 -s dpiHeight 144 "$work/two.tiff" > /dev/null
 tiffutil -cat "$work/one.tiff" "$work/two.tiff" -out "$1/.background/background.tiff" 2> /dev/null
-hdiutil create -quiet -volname EigenKreide -srcfolder "$1" -format UDRW "$work/image.dmg"
+hdiutil create -quiet -volname Eigenkreide -srcfolder "$1" -format UDRW "$work/image.dmg"
 mkdir "$work/volume"
 hdiutil attach -quiet -nobrowse -mountpoint "$work/volume" "$work/image.dmg"
 # The flag for an icon of its own, 0x0400, in the information for the Finder.

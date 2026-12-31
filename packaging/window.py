@@ -5,7 +5,7 @@
 import ctypes, os, plistlib, struct, sys
 
 BOUNDS = "{{200, 160}, {640, 428}}"
-ICONS = {"Applications": (470, 180), "EigenKreide.app": (170, 180)}
+ICONS = {"Applications": (470, 180), "Eigenkreide.app": (170, 180)}
 
 services = ctypes.CDLL("/System/Library/Frameworks/CoreServices.framework/CoreServices")
 pointer = ctypes.c_void_p

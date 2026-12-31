@@ -121,8 +121,8 @@ enum Request {
 
 type Changes = Arc<Mutex<Vec<Change>>>;
 
-/// EigenKleid in this process, on a thread of its own.
-pub struct EigenKleid {
+/// Eigenkleid in this process, on a thread of its own.
+pub struct Eigenkleid {
     requests: Option<Sender<Request>>,
     changes: Changes,
     events: Receiver<Event>,
@@ -133,7 +133,7 @@ pub struct EigenKleid {
     thread: Option<JoinHandle<()>>,
 }
 
-impl EigenKleid {
+impl Eigenkleid {
     /// wake is called on the interpreter thread after each new event.
     pub fn start(folder: &Path, wake: impl Fn() + Send + 'static) -> Self {
         Self::start_with(folder, None, None, wake)
@@ -167,7 +167,7 @@ impl EigenKleid {
     }
 }
 
-impl Engine for EigenKleid {
+impl Engine for Eigenkleid {
     fn eval(&self, code: &str) {
         if let Some(r) = &self.requests {
             let _ = r.send(Request::Eval(code.to_owned()));
@@ -250,7 +250,7 @@ impl Engine for EigenKleid {
     }
 }
 
-impl Drop for EigenKleid {
+impl Drop for Eigenkleid {
     fn drop(&mut self) {
         self.close();
     }

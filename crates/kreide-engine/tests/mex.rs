@@ -15,7 +15,7 @@ fn compile_and_call() {
     let dir = std::env::temp_dir().join(format!("kreide-mex-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("twice.c"), SOURCE).unwrap();
-    let engine = EigenKleid::start(&dir, || {});
+    let engine = Eigenkleid::start(&dir, || {});
     engine.eval("mex twice.c");
     engine.eval("x = twice(21); try, twice(); catch e, m = e.message; end");
     let (mut done, mut errors, mut values) = (0, String::new(), vec![]);

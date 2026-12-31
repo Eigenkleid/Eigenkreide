@@ -3,7 +3,7 @@ use kreide_engine::*;
 use std::time::{Duration, Instant};
 
 struct Run {
-    engine: EigenKleid,
+    engine: Eigenkleid,
     output: String,
     errors: String,
     workspace: Vec<Variable>,
@@ -23,7 +23,7 @@ impl Run {
     fn new() -> Self {
         let folder = std::env::temp_dir().join("eigenkreide-tests");
         std::fs::create_dir_all(&folder).unwrap();
-        let engine = EigenKleid::start(&folder, || {});
+        let engine = Eigenkleid::start(&folder, || {});
         let (output, errors) = (String::new(), String::new());
         Self {
             engine,
@@ -48,7 +48,7 @@ impl Run {
     fn stop(&mut self) -> Outcome {
         self.wait_and(|e| e.interrupt())
     }
-    fn wait_and(&mut self, idle: impl Fn(&EigenKleid)) -> Outcome {
+    fn wait_and(&mut self, idle: impl Fn(&Eigenkleid)) -> Outcome {
         let begin = Instant::now();
         loop {
             match self.engine.poll() {

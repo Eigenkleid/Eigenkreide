@@ -6,7 +6,7 @@ The cargo subcommands cargo-deb and cargo-generate-rpm write the packages; a mis
 
 import json, os, pathlib, shutil, struct, subprocess, sys
 
-SUMMARY = "Program with graphics and command-line program of EigenKleid"
+SUMMARY = "Program with graphics and command-line program of Eigenkleid"
 LICENSE = "MPL-2.0"
 # The name of the package before 0.2.0.
 OLD = "eigenrab"
@@ -102,9 +102,9 @@ def main(source, version, machine, out):
     (work / "short").mkdir()
     for name, target in links.items():
         (work / "short" / name).write_text(f'#!/bin/sh\nexec /usr/bin/{target} "$@"\n')
-    maintainer = os.environ.get("MAINTAINER") or "EigenKreide <unknown@localhost>"
+    maintainer = os.environ.get("MAINTAINER") or "Eigenkreide <unknown@localhost>"
     (work / "copyright.txt").write_text(
-        f"EigenKreide\n\nLicense: {LICENSE}\n\nThe text and the license notices of the parts from other authors are in\n"
+        f"Eigenkreide\n\nLicense: {LICENSE}\n\nThe text and the license notices of the parts from other authors are in\n"
         "/usr/share/doc/eigenkreide/THIRD-PARTY-NOTICES.txt.\n"
     )
     files = sorted(f.relative_to(work) for f in (work / "usr").rglob("*") if f.is_file() and not f.is_symlink())
@@ -118,9 +118,9 @@ def main(source, version, machine, out):
         "workspace": {},
         "package.metadata.deb": {
             "maintainer": maintainer,
-            "copyright": "the authors of EigenKreide",
+            "copyright": "the authors of Eigenkreide",
             "license-file": ["copyright.txt", "0"],
-            "extended-description": "A window for programs in the language of EigenKleid (eigenkreide or ekg): prompt, "
+            "extended-description": "A window for programs in the language of Eigenkleid (eigenkreide or ekg): prompt, "
             "editor, variables and figures. The program eigenkleid or ek runs them in a terminal.",
             "section": "math",
             "priority": "optional",

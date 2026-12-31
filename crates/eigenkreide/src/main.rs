@@ -28,7 +28,7 @@ fn stop(text: &str) -> ! {
 fn options() -> eframe::NativeOptions {
     eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("EigenKreide")
+            .with_title("Eigenkreide")
             .with_inner_size([1200.0, 800.0])
             .with_icon(eigenkreide::icon())
             .with_app_id("eigenkreide"),
@@ -150,7 +150,7 @@ fn main() {
             let config = kreide_engine::ConfigFile::of_user();
             let settings = eigenkreide::Settings::load(&cc.egui_ctx, file).share(config.clone());
             let ctx = cc.egui_ctx.clone();
-            let engine = kreide_engine::EigenKleid::start_with(&folder, state, config, move || ctx.request_repaint());
+            let engine = kreide_engine::Eigenkleid::start_with(&folder, state, config, move || ctx.request_repaint());
             let history = eigenkreide::History::shared(settings.history_size());
             let mut app = App::new(Box::new(engine), history, cc.wgpu_render_state.clone(), settings);
             app.exit_code = code_of_app;

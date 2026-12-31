@@ -331,7 +331,7 @@ impl App {
     pub(crate) fn tend(&mut self, ctx: &Context, window: Option<&winit::window::Window>) {
         let Some(own) = &mut self.own else { return };
         if !std::mem::replace(&mut own.titled, true) {
-            ctx.send_viewport_cmd(ViewportCommand::Title(format!("{} - EigenKreide", own.bench.label())));
+            ctx.send_viewport_cmd(ViewportCommand::Title(format!("{} - Eigenkreide", own.bench.label())));
             #[cfg(target_os = "macos")]
             crate::mac::badge(
                 own.bench.name().filter(|n| n != DEFAULT).is_some().then(|| own.bench.label()).as_deref(),

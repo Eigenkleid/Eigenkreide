@@ -403,7 +403,7 @@ const USUAL: [u8; 3] = [240; 3];
 /// The most cells of a table that the window gets.
 const MOST_CELLS: usize = 200_000;
 
-/// Pixels for the titles of tabs, as in EigenKleid.
+/// Pixels for the titles of tabs, as in Eigenkleid.
 const STRIP: [f64; 2] = [100.0, 24.0];
 
 /// A control for the window; None for objects that are none.

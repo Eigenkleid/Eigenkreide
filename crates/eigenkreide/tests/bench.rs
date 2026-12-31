@@ -8,7 +8,7 @@ use eframe::{
 };
 use egui_kittest::{Harness, kittest::Queryable};
 use eigenkreide::{App, Remote, Settings, bench::Bench, places::Places};
-use kreide_engine::{EigenKleid, Input, State};
+use kreide_engine::{Eigenkleid, Input, State};
 use std::{
     fs,
     path::Path,
@@ -30,7 +30,7 @@ fn window(bench: Bench, folder: &Path) -> Window {
     let state = bench.folder().map(|f| State::open(f, true).unwrap());
     assert!(state.as_ref().is_none_or(State::keeps));
     let last = state.as_ref().and_then(|s| s.directory.clone()).unwrap_or(folder.into());
-    let engine = Box::new(EigenKleid::start_with(&last, state, None, || {}));
+    let engine = Box::new(Eigenkleid::start_with(&last, state, None, || {}));
     let settings = Settings::load(&Default::default(), None);
     let mut app = App::new(engine, Default::default(), Some(gpu.clone()), settings);
     app.launcher = |a| {

@@ -1,6 +1,6 @@
 [package]
 name = "eigenkleid-sys"
-description = "C interface of EigenKleid and its raw Rust declarations"
+description = "C interface of Eigenkleid and its raw Rust declarations"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

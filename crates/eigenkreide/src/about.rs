@@ -4,7 +4,7 @@ use eframe::egui::{self, Context, RichText, ScrollArea, TextStyle};
 use std::sync::LazyLock;
 
 const COPYRIGHT: &str = "Copyright (C) 2026 Michael Tesch";
-const LICENSE: &str = "The source code of EigenKreide and of EigenKleid has the Mozilla Public License 2.0. Its text is in the \
+const LICENSE: &str = "The source code of Eigenkreide and of Eigenkleid has the Mozilla Public License 2.0. Its text is in the \
     notices.";
 
 fn version(number: &str, commit: &str) -> String {
@@ -15,7 +15,7 @@ fn version(number: &str, commit: &str) -> String {
 pub fn notices() -> &'static str {
     static TEXT: LazyLock<String> = LazyLock::new(|| {
         format!(
-            "EigenKreide\n{COPYRIGHT}\n\n{LICENSE}\n\nTHIRD-PARTY NOTICES\n\nEigenKreide has parts from other authors. Their notices are below.\n\n{line}\n{}\n{line}\n{}",
+            "Eigenkreide\n{COPYRIGHT}\n\n{LICENSE}\n\nTHIRD-PARTY NOTICES\n\nEigenkreide has parts from other authors. Their notices are below.\n\n{line}\n{}\n{line}\n{}",
             kreide_engine::EIGENKLEID_NOTICES,
             include_str!(concat!(env!("OUT_DIR"), "/notices.txt")),
             line = "-".repeat(76),
@@ -29,13 +29,13 @@ pub(crate) fn window(ctx: &Context, open: &mut bool) {
         return;
     }
     static LINES: LazyLock<Vec<&str>> = LazyLock::new(|| notices().lines().collect());
-    egui::Window::new("About EigenKreide").open(open).default_pos([180.0, 60.0]).default_size([760.0, 520.0]).show(
+    egui::Window::new("About Eigenkreide").open(open).default_pos([180.0, 60.0]).default_size([760.0, 520.0]).show(
         ctx,
         |ui| {
-            ui.heading("EigenKreide");
+            ui.heading("Eigenkreide");
             ui.label(format!("Version {}", version(env!("CARGO_PKG_VERSION"), env!("KREIDE_COMMIT"))));
             let lab = version(kreide_engine::EIGENKLEID_VERSION, kreide_engine::EIGENKLEID_COMMIT);
-            ui.label(format!("With EigenKleid {lab}"));
+            ui.label(format!("With Eigenkleid {lab}"));
             ui.label(COPYRIGHT);
             ui.label(LICENSE);
             ui.separator();

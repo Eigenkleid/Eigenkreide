@@ -1,15 +1,15 @@
-// EigenKreide: C interface of EigenKleid. No C++ exception leaves this file.
+// Eigenkreide: C interface of Eigenkleid. No C++ exception leaves this file.
 // SPDX-License-Identifier: MPL-2.0
 #include "kreide.h"
 
-#include "EigenKleid.h"
-#include "EigenKleid/FirstStart.h"
-#include "EigenKleid/LibraryData.h"
-#include "EigenKleid/LibraryGraphics.h"
-#include "EigenKleid/LineEdit.h"
-#include "EigenKleid/Settings.h"
-#include "EigenKleid/SmallBlocks.h"
-#include "EigenKleid/UiTable.h"
+#include "Eigenkleid.h"
+#include "Eigenkleid/FirstStart.h"
+#include "Eigenkleid/LibraryData.h"
+#include "Eigenkleid/LibraryGraphics.h"
+#include "Eigenkleid/LineEdit.h"
+#include "Eigenkleid/Settings.h"
+#include "Eigenkleid/SmallBlocks.h"
+#include "Eigenkleid/UiTable.h"
 
 #include <filesystem>
 #include <fstream>
@@ -18,21 +18,21 @@
 #include <mutex>
 #include <unordered_map>
 
-using EigenKleid::Array;
-using EigenKleid::ClassId;
-using Interp = EigenKleid::Interpreter<>;
+using Eigenkleid::Array;
+using Eigenkleid::ClassId;
+using Interp = Eigenkleid::Interpreter<>;
 
 struct kreide_value {
   Array a;
 };
 struct kreide_object {
-  EigenKleid::internal::GraphicsPtr p;
+  Eigenkleid::internal::GraphicsPtr p;
 };
 struct kreide_history {
-  EigenKleid::History h;
+  Eigenkleid::History h;
 };
 struct kreide_first {
-  EigenKleid::FirstStart f;
+  Eigenkleid::FirstStart f;
 };
 // The lines of the user for the calls of input and keyboard that wait; the text is empty until it comes.
 struct Lines {
@@ -45,7 +45,7 @@ struct Lines {
   uint64_t count = 0;
 };
 struct kreide_queue {
-  std::shared_ptr<EigenKleid::ui::Queue> p;
+  std::shared_ptr<Eigenkleid::ui::Queue> p;
   std::shared_ptr<Lines> lines;
 };
 struct kreide_engine {
@@ -53,7 +53,7 @@ struct kreide_engine {
   kreide_event_fn event;
   void* user;
   std::string failure, pasted;
-  std::string prompt = EigenKleid::promptText();
+  std::string prompt = Eigenkleid::promptText();
   std::shared_ptr<Lines> lines = std::make_shared<Lines>();
   int exitCode = 0;
 
@@ -61,7 +61,7 @@ struct kreide_engine {
 };
 
 namespace {
-const double usualUnpackedBytes = EigenKleid::maxUnpackedBytes();  // before the settings change it
+const double usualUnpackedBytes = Eigenkleid::maxUnpackedBytes();  // before the settings change it
 
 size_t bytesOf(const Array& a) {
   size_t n = 64;
@@ -98,7 +98,7 @@ std::vector<std::string> split(const std::string& s) {
 }
 
 // Each line of a request is a name, a separator and the value; names of lists come more than once.
-std::string described(const EigenKleid::ui::Request& r) {
+std::string described(const Eigenkleid::ui::Request& r) {
   std::string s;
   auto put = [&](const char* name, const std::string& value) { s += name + (separator + value) + '\x1e'; };
   put("id", std::to_string(r.id));
@@ -119,18 +119,18 @@ std::string described(const EigenKleid::ui::Request& r) {
   return s;
 }
 
-struct Backend : EigenKleid::ui::Backend {
+struct Backend : Eigenkleid::ui::Backend {
   kreide_engine& e;
   explicit Backend(kreide_engine& e) : e(e) {}
   void refresh() override { e.emit(KREIDE_REFRESH, ""); }
-  void request(const EigenKleid::ui::Request& r) override { e.emit(KREIDE_REQUEST, described(r)); }
+  void request(const Eigenkleid::ui::Request& r) override { e.emit(KREIDE_REQUEST, described(r)); }
   void cancel(uint64_t id) override { e.emit(KREIDE_WITHDRAW, std::to_string(id)); }
 };
 
 // The line and the file of an error: the first file of the user, or else the function of the library that was called.
-std::string placeOf(Interp& in, const EigenKleid::Error& x) {
+std::string placeOf(Interp& in, const Eigenkleid::Error& x) {
   return guarded(std::string(), [&]() -> std::string {
-    if (x.identifier() == "EigenKleid:syntax") {
+    if (x.identifier() == "Eigenkleid:syntax") {
       const std::string& m = x.message();
       const size_t end = m.find(".m: ");
       const std::string file = end == std::string::npos ? "" : m.substr(0, end + 2);
@@ -204,11 +204,11 @@ int ended(kreide_engine* e, F&& run) {
   try {
     run();
     return KREIDE_OK;
-  } catch (const EigenKleid::ExitRequest& x) {
+  } catch (const Eigenkleid::ExitRequest& x) {
     e->exitCode = x.code();
     return KREIDE_EXIT;
-  } catch (const EigenKleid::Error& x) {
-    if (x.identifier() == "EigenKleid:interrupted") return KREIDE_INTERRUPTED;
+  } catch (const Eigenkleid::Error& x) {
+    if (x.identifier() == "Eigenkleid:interrupted") return KREIDE_INTERRUPTED;
     report(*e, std::string("error: ") + x.what() + "\n");
     const std::string place = placeOf(e->in, x);
     if (!place.empty()) e->emit(KREIDE_PLACE, place);
@@ -220,13 +220,13 @@ int ended(kreide_engine* e, F&& run) {
   return KREIDE_FAILED;
 }
 
-using EigenKleid::internal::GraphicsObject;
-using EigenKleid::internal::GraphicsPtr;
-using EigenKleid::internal::graphicsOf;
+using Eigenkleid::internal::GraphicsObject;
+using Eigenkleid::internal::GraphicsPtr;
+using Eigenkleid::internal::graphicsOf;
 
 std::vector<double> numbers(const GraphicsObject& o, const char* name) {
   Array a;
-  if (!o.property(name, a) || !EigenKleid::isArithmeticClass(a.classId())) return {};
+  if (!o.property(name, a) || !Eigenkleid::isArithmeticClass(a.classId())) return {};
   std::vector<double> v(size_t(a.numel()));
   for (size_t k = 0; k < v.size(); ++k) v[k] = a.elementAs<double>(Eigen::Index(k));
   return v;
@@ -303,7 +303,7 @@ Array contourMatrix(const GraphicsObject& o) {
   return Array::make(ClassId::Double, {2, count}, std::move(out));
 }
 
-// Brings the properties up to date that EigenKleid does not calculate.
+// Brings the properties up to date that Eigenkleid does not calculate.
 void prepare(GraphicsObject& o, const std::string& key) {
   if (o.deleted) return;
   if (o.type == "contour" && (key.empty() || key == "contourmatrix")) o.put("ContourMatrix", contourMatrix(o));
@@ -343,7 +343,7 @@ function print(varargin)
     elseif strncmp(t, '-r', 2), dpi = str2double(t(3:end)); el_check(dpi >= 0, 'print', 'the resolution is not valid'); if dpi == 0, dpi = 96; end
     elseif strncmp(t, '-f', 2) && ~isnan(str2double(t(3:end))), h = str2double(t(3:end));
     elseif any(strcmp(t, {'-vector', '-painters', '-image', '-opengl', '-bestfit', '-fillpage', '-loose', '-noui'}))
-    elseif t(1) == '-', error('EigenKreide:export', 'print: unknown option %s', t);
+    elseif t(1) == '-', error('Eigenkreide:export', 'print: unknown option %s', t);
     else, file = t; end
   end
   if isempty(h), h = gcf; end, el_check(~isempty(file), 'print', 'a file name is needed; there is no printer');
@@ -356,7 +356,7 @@ function exportgraphics(h, file, varargin)
     switch lower(char(varargin{k}))
       case 'resolution', dpi = double(varargin{k+1});
       case 'contenttype'
-      otherwise, error('EigenKreide:export', 'exportgraphics: the option %s is not available', char(varargin{k}));
+      otherwise, error('Eigenkreide:export', 'exportgraphics: the option %s is not available', char(varargin{k}));
     end
   end
   kreide_file(h, file, dpi, true);
@@ -365,7 +365,7 @@ function file = kreide_extension(file, format)
   switch format
     case {'png', 'pdf', 'svg'}, e = ['.' format];
     case {'jpg', 'jpeg'}, e = '.jpg';
-    otherwise, error('EigenKreide:export', 'The format %s is not available; use png, jpg, svg or pdf', format);
+    otherwise, error('Eigenkreide:export', 'The format %s is not available; use png, jpg, svg or pdf', format);
   end
   file = char(file); [~, ~, old] = fileparts(file); if isempty(old) || ~any(strcmpi(old, {'.png', '.pdf', '.svg', '.jpg', '.jpeg'})), file = [file e]; end
 end
@@ -392,7 +392,7 @@ kreide_engine* kreide_new(kreide_event_fn on_event, void* user) {
       p->failure.clear();
       p->pasted.clear();
       p->emit(copy ? KREIDE_COPY : KREIDE_PASTE, text);
-      if (!p->failure.empty()) throw EigenKleid::Error(p->failure, {}, "EigenKreide:clipboard");
+      if (!p->failure.empty()) throw Eigenkleid::Error(p->failure, {}, "Eigenkreide:clipboard");
       if (!copy) text = p->pasted;
     });
     p->in.addFunction("clc", [p](Interp&, std::vector<Array>&, int) -> std::vector<Array> {
@@ -405,7 +405,7 @@ kreide_engine* kreide_new(kreide_event_fn on_event, void* user) {
       p->in.addFunction(name, [p, leave](Interp& in, std::vector<Array>& a, int nargout) -> std::vector<Array> {
         try {
           return leave(in, a, nargout);
-        } catch (const EigenKleid::ExitRequest&) {
+        } catch (const Eigenkleid::ExitRequest&) {
           in.inWorkspace(true, [p] { p->emit(KREIDE_LEAVE, ""); });
           throw;
         }
@@ -436,7 +436,7 @@ kreide_engine* kreide_new(kreide_event_fn on_event, void* user) {
       const GraphicsPtr o = a.empty() ? nullptr : graphicsOf(a[0]);
       if (!o) return get(in, a, nargout);
       const bool named = a.size() > 1 && (a[1].is(ClassId::Char) || a[1].is(ClassId::String));
-      const std::string key = named ? EigenKleid::internal::graphicsKey(a[1].text()) : "";
+      const std::string key = named ? Eigenkleid::internal::graphicsKey(a[1].text()) : "";
       for (Eigen::Index k = 0; k < a[0].numel(); ++k)
         if (const GraphicsPtr x = graphicsOf(a[0], size_t(k))) prepare(*x, key);
       std::vector<Array> r = get(in, a, nargout);
@@ -453,7 +453,7 @@ kreide_engine* kreide_new(kreide_event_fn on_event, void* user) {
       p->emit(KREIDE_EXPORT, std::to_string(f->id) + "\n" + std::to_string(ax ? ax->id : 0) + "\n" +
                               std::to_string(a.at(2).elementAs<double>(0)) + "\n" +
                               std::to_string(int(a.at(3).elementAs<double>(0))) + "\n" + a.at(4).text());
-      if (!p->failure.empty()) throw EigenKleid::Error(p->failure, {}, "EigenKreide:export");
+      if (!p->failure.empty()) throw Eigenkleid::Error(p->failure, {}, "Eigenkreide:export");
       return {};
     });
     p->in.addScriptFunctions(functions);
@@ -473,7 +473,7 @@ int kreide_eval(kreide_engine* e, const char* code, size_t length) {
 int kreide_exit_code(const kreide_engine* e) { return e->exitCode; }
 
 int kreide_save(kreide_engine* e, const char* path, size_t most, kreide_text_fn skipped, void* user) {
-  using Mat = EigenKleid::internal::MatFile<EigenKleid::DefaultConfig>;
+  using Mat = Eigenkleid::internal::MatFile<Eigenkleid::DefaultConfig>;
   return guarded<int>(KREIDE_FAILED, [&]() -> int {
     typename Mat::Vars vars;
     size_t bytes = 0;
@@ -482,10 +482,10 @@ int kreide_save(kreide_engine* e, const char* path, size_t most, kreide_text_fn 
       bytes += bytesOf(vars.back().second);
     }
     if (most && bytes > most) return KREIDE_LARGE;
-    const auto writable = [&](const EigenKleid::Array& a) {
+    const auto writable = [&](const Eigenkleid::Array& a) {
       try {
         return Mat::writable(e->in, a);
-      } catch (const EigenKleid::Error&) {  // from a saveobj method
+      } catch (const Eigenkleid::Error&) {  // from a saveobj method
         return false;
       }
     };
@@ -517,7 +517,7 @@ int kreide_load(kreide_engine* e, const char* path) {
     std::stringstream s;
     s << f.rdbuf();
     if (!f) throw std::runtime_error("the file cannot be read");
-    for (auto& v : EigenKleid::internal::MatFile<EigenKleid::DefaultConfig>::read(e->in, s.str()))
+    for (auto& v : Eigenkleid::internal::MatFile<Eigenkleid::DefaultConfig>::read(e->in, s.str()))
       e->in.setVar(v.first, v.second);
     return KREIDE_OK;
   } catch (const std::exception& x) {
@@ -531,10 +531,10 @@ int kreide_load(kreide_engine* e, const char* path) {
 int kreide_check(const char* code, size_t length) {
   return guarded<int>(KREIDE_FAILED, [&] {
     const std::string text(code, length);
-    if (EigenKleid::isIncomplete(text)) return KREIDE_INCOMPLETE;
-    EigenKleid::syntax::ParseOptions opt;
-    opt.lex.commandSyntax = EigenKleid::syntax::CommandSyntax::Auto;
-    EigenKleid::syntax::Parser(opt).parseProgram(text);
+    if (Eigenkleid::isIncomplete(text)) return KREIDE_INCOMPLETE;
+    Eigenkleid::syntax::ParseOptions opt;
+    opt.lex.commandSyntax = Eigenkleid::syntax::CommandSyntax::Auto;
+    Eigenkleid::syntax::Parser(opt).parseProgram(text);
     return KREIDE_OK;
   });
 }
@@ -545,7 +545,7 @@ void kreide_interrupt_cleanup(kreide_engine* e) { e->in.interruptCleanups(); }
 double kreide_timer_seconds(const kreide_engine* e) {
   return guarded(std::numeric_limits<double>::infinity(), [&] { return e->in.secondsToTimer(); });
 }
-int kreide_small_blocks(void) { return EigenKleid::smallBlocksActive(); }
+int kreide_small_blocks(void) { return Eigenkleid::smallBlocksActive(); }
 
 int kreide_idle(kreide_engine* e) {
   return ended(e, [&] { e->in.runEvents(); });
@@ -570,12 +570,12 @@ void kreide_answer(kreide_queue* q, uint64_t number, const char* text, size_t le
 
 uint64_t kreide_post(kreide_queue* q, const kreide_input* i) {
   return guarded<uint64_t>(0, [&] {
-    EigenKleid::ui::Event e;
-    e.kind = EigenKleid::ui::Event::Kind(i->kind);
+    Eigenkleid::ui::Event e;
+    e.kind = Eigenkleid::ui::Event::Kind(i->kind);
     e.object = i->object;
     const std::string text(i->text, i->length);
     const std::vector<double> v(i->values, i->values + i->count);
-    if (e.kind == EigenKleid::ui::Event::Kind::Reply) {
+    if (e.kind == Eigenkleid::ui::Event::Kind::Reply) {
       e.request = i->object;
       e.cancelled = i->cancelled;
       e.indices.assign(v.begin(), v.end());
@@ -586,7 +586,7 @@ uint64_t kreide_post(kreide_queue* q, const kreide_input* i) {
       const Eigen::Index rows = Eigen::Index(i->rows ? i->rows : 1);
       e.value = Array::make(ClassId::Double, {rows, Eigen::Index(v.size()) / rows}, std::vector<double>(v));
     }
-    if (e.kind == EigenKleid::ui::Event::Kind::Edited) e.indices = {i->cell[0], i->cell[1]};
+    if (e.kind == Eigenkleid::ui::Event::Kind::Edited) e.indices = {i->cell[0], i->cell[1]};
     e.x = i->x;
     e.y = i->y;
     e.button = i->button;
@@ -598,7 +598,7 @@ uint64_t kreide_post(kreide_queue* q, const kreide_input* i) {
     const char* const names[] = {"shift", "control", "alt", "command"};
     for (int k = 0; k < 4; ++k)
       if (i->modifiers >> k & 1) e.modifiers.push_back(names[k]);
-    if (e.kind == EigenKleid::ui::Event::Kind::Resize) {
+    if (e.kind == Eigenkleid::ui::Event::Kind::Resize) {
       e.position[2] = i->x;
       e.position[3] = i->y;
     }
@@ -629,9 +629,9 @@ void kreide_names(kreide_engine* e, kreide_text_fn fn, void* user) {
 }
 size_t kreide_complete(kreide_engine* e, const char* text, size_t length, kreide_text_fn fn, void* user) {
   return guarded(length, [&] {
-    const EigenKleid::Completion c = EigenKleid::complete(e->in, std::string(text, length), length);
+    const Eigenkleid::Completion c = Eigenkleid::complete(e->in, std::string(text, length), length);
     send(fn, user, c.prefix);
-    for (const EigenKleid::Candidate& x : c.candidates) {
+    for (const Eigenkleid::Candidate& x : c.candidates) {
       send(fn, user, x.text);
       send(fn, user, x.kindName());
     }
@@ -650,37 +650,37 @@ void kreide_path(kreide_engine* e, kreide_text_fn fn, void* user) {
 
 kreide_history* kreide_history_open(const char* file, size_t limit) {
   return guarded<kreide_history*>(nullptr, [&] {
-    return new kreide_history{EigenKleid::History(file ? file : EigenKleid::History::defaultFile(), limit)};
+    return new kreide_history{Eigenkleid::History(file ? file : Eigenkleid::History::defaultFile(), limit)};
   });
 }
 void kreide_history_free(kreide_history* h) { delete h; }
 
 void kreide_old_variables(kreide_text_fn fn, void* user) {
   guarded(0, [&] {
-    for (const std::string& w : EigenKleid::Settings::oldVariables()) send(fn, user, w);
+    for (const std::string& w : Eigenkleid::Settings::oldVariables()) send(fn, user, w);
     return 0;
   });
 }
 void kreide_user_folder(kreide_text_fn fn, void* user) {
   guarded(0, [&] {
-    send(fn, user, EigenKleid::userFolder());
+    send(fn, user, Eigenkleid::userFolder());
     return 0;
   });
 }
 void kreide_default_workbench(kreide_text_fn fn, void* user) {
   guarded(0, [&] {
-    send(fn, user, EigenKleid::Settings::read().workbench);
+    send(fn, user, Eigenkleid::Settings::read().workbench);
     return 0;
   });
 }
 
 kreide_first* kreide_first_look(void) {
-  return guarded((kreide_first*)nullptr, [] { return new kreide_first{EigenKleid::FirstStart::look()}; });
+  return guarded((kreide_first*)nullptr, [] { return new kreide_first{Eigenkleid::FirstStart::look()}; });
 }
 void kreide_first_free(kreide_first* f) { delete f; }
 void kreide_first_get(kreide_first* p, const char* name, kreide_text_fn fn, void* user) {
   guarded(0, [&] {
-    const EigenKleid::FirstStart& f = p->f;
+    const Eigenkleid::FirstStart& f = p->f;
     const std::string key = name;
     const auto flag = [&](const char* k, bool on) {
       if (key == k) send(fn, user, on ? "1" : "0");
@@ -729,14 +729,14 @@ void kreide_first_create(kreide_first* p, kreide_text_fn fn, void* user) {
 
 void kreide_settings_file(kreide_text_fn fn, void* user) {
   guarded(0, [&] {
-    send(fn, user, EigenKleid::Settings::defaultFile());
+    send(fn, user, Eigenkleid::Settings::defaultFile());
     return 0;
   });
 }
 void kreide_settings_get(const char* file, const char* key, kreide_text_fn fn, void* user) {
   guarded(0, [&] {
-    for (const std::string& v : EigenKleid::Settings::values(key, file))
-      if (EigenKleid::Settings::check(key, v).empty()) send(fn, user, v);
+    for (const std::string& v : Eigenkleid::Settings::values(key, file))
+      if (Eigenkleid::Settings::check(key, v).empty()) send(fn, user, v);
     return 0;
   });
 }
@@ -744,7 +744,7 @@ void kreide_settings_set(const char* file, const char* key, const char* const* v
                       void* user) {
   std::string error = "The settings are not saved";
   try {
-    error = EigenKleid::Settings::set(key, std::vector<std::string>(values, values + count), file);
+    error = Eigenkleid::Settings::set(key, std::vector<std::string>(values, values + count), file);
   } catch (const std::exception& e) {
     error += std::string(": ") + e.what();
   } catch (...) {
@@ -753,7 +753,7 @@ void kreide_settings_set(const char* file, const char* key, const char* const* v
 }
 void kreide_settings_start(kreide_engine* e, const char* file, kreide_text_fn startup, void* user) {
   ended(e, [&] {
-    const EigenKleid::Settings s = EigenKleid::Settings::read(file);
+    const Eigenkleid::Settings s = Eigenkleid::Settings::read(file);
     for (const std::string& w : s.warnings) e->emit(KREIDE_ERROR, "warning: " + w + "\n");
     s.apply(e->in);
     if (!s.prompt.empty()) e->prompt = s.prompt;
@@ -762,13 +762,13 @@ void kreide_settings_start(kreide_engine* e, const char* file, kreide_text_fn st
 }
 void kreide_settings_apply(kreide_engine* e, const char* file, const char* name) {
   ended(e, [&] {
-    const EigenKleid::Settings s = EigenKleid::Settings::read(file);
+    const Eigenkleid::Settings s = Eigenkleid::Settings::read(file);
     const std::string key = name;
     if (key == "format") e->in.setFormatLong(s.format == "long");
-    if (key == "workers") EigenKleid::setDefaultWorkers(s.workers);
-    if (key == "max_elements") EigenKleid::setMaxElements(s.maxElements > 0 ? s.maxElements : double(EIGENKLEID_MAXMATRIX));
+    if (key == "workers") Eigenkleid::setDefaultWorkers(s.workers);
+    if (key == "max_elements") Eigenkleid::setMaxElements(s.maxElements > 0 ? s.maxElements : double(EIGENKLEID_MAXMATRIX));
     if (key == "max_unpacked_bytes")
-      EigenKleid::setMaxUnpackedBytes(s.maxUnpackedBytes > 0 ? s.maxUnpackedBytes : usualUnpackedBytes);
+      Eigenkleid::setMaxUnpackedBytes(s.maxUnpackedBytes > 0 ? s.maxUnpackedBytes : usualUnpackedBytes);
     if (key == "path")
       for (const std::string& p : s.path) e->in.addStartPath(p, true);
   });
@@ -799,7 +799,7 @@ int kreide_value_kind(const kreide_value* v) {
   if (c == ClassId::Char) return KREIDE_CHAR;
   if (c == ClassId::Cell) return KREIDE_CELL;
   if (c == ClassId::Logical) return KREIDE_LOGICAL;
-  return EigenKleid::isArithmeticClass(c) ? KREIDE_NUMERIC : KREIDE_OTHER;
+  return Eigenkleid::isArithmeticClass(c) ? KREIDE_NUMERIC : KREIDE_OTHER;
 }
 int kreide_value_complex(const kreide_value* v) { return v->a.isComplex(); }
 int kreide_value_sparse(const kreide_value* v) { return v->a.isSparse(); }
@@ -810,14 +810,14 @@ size_t kreide_value_dims(const kreide_value* v, size_t* dims, size_t capacity) {
   return d.size();
 }
 const void* kreide_value_data(const kreide_value* v) {
-  if (!EigenKleid::isArithmeticClass(v->a.classId()) || v->a.isSparse()) return nullptr;
+  if (!Eigenkleid::isArithmeticClass(v->a.classId()) || v->a.isSparse()) return nullptr;
   return guarded<const void*>(nullptr, [&] {
     return v->a.visitArithmetic([&](auto tag) -> const void* { return v->a.data<decltype(tag)>().data(); });
   });
 }
 size_t kreide_value_read(const kreide_value* v, size_t first, size_t count, double* re, double* im) {
   const Array& a = v->a;
-  if (!EigenKleid::isArithmeticClass(a.classId())) return 0;
+  if (!Eigenkleid::isArithmeticClass(a.classId())) return 0;
   return guarded<size_t>(0, [&] {
     const size_t n = size_t(a.numel()), last = first < n ? first + std::min(count, n - first) : first;
     for (size_t k = first; k < last; ++k) {
@@ -841,7 +841,7 @@ void kreide_value_class(const kreide_value* v, kreide_text_fn fn, void* user) {
 void kreide_value_text(const kreide_value* v, kreide_text_fn fn, void* user) {
   guarded(0, [&] {
     const bool text = (v->a.is(ClassId::Char) || v->a.is(ClassId::String)) && (v->a.numel() == 1 || v->a.rows() == 1);
-    send(fn, user, text ? v->a.text() : v->a.is(ClassId::Char) && v->a.isEmpty() ? "" : EigenKleid::internal::dispText(v->a, {}));
+    send(fn, user, text ? v->a.text() : v->a.is(ClassId::Char) && v->a.isEmpty() ? "" : Eigenkleid::internal::dispText(v->a, {}));
     return 0;
   });
 }
@@ -852,7 +852,7 @@ kreide_value* kreide_value_cell(const kreide_value* v, size_t k) {
 
 kreide_object* kreide_root(kreide_engine* e) {
   return guarded<kreide_object*>(nullptr, [&]() -> kreide_object* {
-    auto p = EigenKleid::internal::graphicsOf(e->in.call("groot", {}, 1).at(0));
+    auto p = Eigenkleid::internal::graphicsOf(e->in.call("groot", {}, 1).at(0));
     return p ? new kreide_object{p} : nullptr;
   });
 }
@@ -868,7 +868,7 @@ static const Array* sideValue(const GraphicsObject& o, size_t which) {
 }
 size_t kreide_ticks(const double limits[2], int log, double parts, double* out, size_t count) {
   return guarded<size_t>(0, [&] {
-    const std::vector<double> v = EigenKleid::ui::axisTicks(limits[0], limits[1], log != 0, parts);
+    const std::vector<double> v = Eigenkleid::ui::axisTicks(limits[0], limits[1], log != 0, parts);
     const size_t n = std::min(count, v.size());
     std::copy_n(v.begin(), n, out);
     return n;
@@ -913,8 +913,8 @@ int kreide_side_limits(const kreide_object* o, double limits[2]) {
 uint64_t kreide_object_id(const kreide_object* o) { return o->p->id; }
 int kreide_object_view(const kreide_object* o, kreide_view* v) {
   return guarded(0, [&] {
-    const EigenKleid::ui::View w = EigenKleid::ui::view(*o->p);
-    const EigenKleid::ui::Rect r = EigenKleid::ui::rectInFigure(*o->p);
+    const Eigenkleid::ui::View w = Eigenkleid::ui::view(*o->p);
+    const Eigenkleid::ui::Rect r = Eigenkleid::ui::rectInFigure(*o->p);
     *v = {int(w.kind),
           w.on,
           w.visible,
@@ -939,7 +939,7 @@ int kreide_object_view(const kreide_object* o, kreide_view* v) {
 }
 void kreide_object_words(const kreide_object* o, int which, kreide_text_fn fn, void* user) {
   guarded(0, [&] {
-    const EigenKleid::ui::View w = EigenKleid::ui::view(*o->p);
+    const Eigenkleid::ui::View w = Eigenkleid::ui::view(*o->p);
     if (which == KREIDE_TEXT) send(fn, user, w.text);
     if (which == KREIDE_TIP) send(fn, user, w.tooltip);
     if (which == KREIDE_ITEMS)
@@ -952,18 +952,18 @@ void kreide_object_words(const kreide_object* o, int which, kreide_text_fn fn, v
 uint64_t kreide_object_revision(const kreide_object* o) { return o->p->revision; }
 int kreide_object_scroll(const kreide_object* o, kreide_scroll* s) {
   return guarded(0, [&] {
-    const EigenKleid::ui::Scrolling w = EigenKleid::ui::scrolling(*o->p);
-    const EigenKleid::ui::Rect c = EigenKleid::ui::contents(*o->p);
-    EigenKleid::ui::Rect r;
-    if (o->p->type != "figure") r = EigenKleid::ui::rectInFigure(*o->p);
+    const Eigenkleid::ui::Scrolling w = Eigenkleid::ui::scrolling(*o->p);
+    const Eigenkleid::ui::Rect c = Eigenkleid::ui::contents(*o->p);
+    Eigenkleid::ui::Rect r;
+    if (o->p->type != "figure") r = Eigenkleid::ui::rectInFigure(*o->p);
     *s = {{r.x + c.x, r.y + c.y, c.width, c.height}, {w.area.x, w.area.y, w.area.width, w.area.height}, {w.x, w.y}};
     return int(w.on);
   });
 }
 void kreide_object_table(const kreide_object* o, size_t most, kreide_text_fn fn, void* user) {
   guarded(0, [&] {
-    const EigenKleid::ui::TableView t(*o->p);
-    using Kind = EigenKleid::ui::TableColumn::Kind;
+    const Eigenkleid::ui::TableView t(*o->p);
+    using Kind = Eigenkleid::ui::TableColumn::Kind;
     auto put = [&](char name, const std::string& value) { send(fn, user, name + value); };
     put('r', std::to_string(t.rows));
     put('f', std::string(t.namedColumns ? "1" : "0") + (t.multiple ? "1" : "0") + (t.striped ? "1" : "0"));
@@ -997,13 +997,13 @@ kreide_object* kreide_object_child(const kreide_object* o, size_t k) {
 kreide_value* kreide_object_get(const kreide_object* o, const char* property) {
   return guarded<kreide_value*>(nullptr, [&]() -> kreide_value* {
     Array out;
-    prepare(*o->p, EigenKleid::internal::graphicsKey(property));
+    prepare(*o->p, Eigenkleid::internal::graphicsKey(property));
     return o->p->property(property, out) ? new kreide_value{out} : nullptr;
   });
 }
 kreide_object* kreide_value_object(const kreide_value* v) {
   return guarded<kreide_object*>(nullptr, [&]() -> kreide_object* {
-    auto p = EigenKleid::internal::graphicsOf(v->a);
+    auto p = Eigenkleid::internal::graphicsOf(v->a);
     return p ? new kreide_object{p} : nullptr;
   });
 }

@@ -1,6 +1,6 @@
-# EigenKreide
+# Eigenkreide
 
-A graphical user interface for [EigenKleid](https://github.com/Eigenkleid/Eigenkleid), written in Rust with egui. The design is in
+A graphical user interface for [Eigenkleid](https://github.com/Eigenkleid/Eigenkleid), written in Rust with egui. The design is in
 [docs/design.md](docs/design.md).
 
 One build and one installation give two programs:
@@ -8,9 +8,9 @@ One build and one installation give two programs:
 | Command | Program |
 |---|---|
 | `ekg`, or `eigenkreide` | the program with graphics |
-| `ek`, or `eigenkleid` | the command-line program of EigenKleid, for example `ek -e "disp(1+1)"` or `ek file.m` |
+| `ek`, or `eigenkleid` | the command-line program of Eigenkleid, for example `ek -e "disp(1+1)"` or `ek file.m` |
 
-Both come from the same commit of EigenKleid, and use the same settings and history in `~/.eigenkleid`.
+Both come from the same commit of Eigenkleid, and use the same settings and history in `~/.eigenkleid`.
 
 ## Install from source
 
@@ -27,7 +27,7 @@ make -C Eigenkreide install
 ```
 
 The commands are in `~/.local/bin`, which must be in your `PATH`. `make install` does not replace a different program with the
-name `ek` or `ekg`. On macOS, `make app` makes an application with its icon, `target/dist/EigenKreide.app`, which you can move
+name `ek` or `ekg`. On macOS, `make app` makes an application with its icon, `target/dist/Eigenkreide.app`, which you can move
 to `/Applications`. The command `ek` is in the application, in `Contents/Resources/bin`.
 
 The application has a signature of this computer only ("ad hoc"), so it needs no certificate. macOS sees each new build as a
@@ -65,13 +65,13 @@ brew install --HEAD local/eigenkreide/eigenkreide
 | `make run` | build and start |
 | `make install` | install both programs and their short names |
 | `make app` | an application for this Mac, without a certificate |
-| `make upgrade` | move the pin to the newest EigenKleid and build |
+| `make upgrade` | move the pin to the newest Eigenkleid and build |
 | `make check` | format check, clippy and tests |
 | `make package` | a `.dmg` on macOS, or a `.tar.gz`, a `.deb` and an `.rpm` on Linux, in `target/dist` |
 
 `eigenkreide --help` lists the options; with make, for example `make run ARGS="--empty ."`.
 
-The build needs Rust 1.95 or later, CMake and a C++17 compiler. The first build compiles EigenKleid and takes some minutes.
+The build needs Rust 1.95 or later, CMake and a C++17 compiler. The first build compiles Eigenkleid and takes some minutes.
 To read MAT-files of version 7.3, it also needs the static library of HDF5 (on macOS: `brew install hdf5`). The program
 contains the library then, so other computers do not need it. Without it, the build gives a warning.
 
@@ -86,13 +86,13 @@ portal of the desktop, or `zenity`. For example, on Fedora:
 sudo dnf install mesa-vulkan-drivers libxkbcommon libxkbcommon-x11 libwayland-client libX11 libX11-xcb libXcursor libXi
 ```
 
-`make linux` finds problems in the Rust code for Linux, also on macOS. It does not compile EigenKleid and does not run
+`make linux` finds problems in the Rust code for Linux, also on macOS. It does not compile Eigenkleid and does not run
 tests. It needs `rustup`, and one time `rustup target add x86_64-unknown-linux-gnu`.
 
-The EigenKleid sources are the git submodule `vendor/EigenKleid`, at a pinned commit. `make upgrade` moves the pin to the
+The Eigenkleid sources are the git submodule `vendor/Eigenkleid`, at a pinned commit. `make upgrade` moves the pin to the
 newest commit of its `main` branch; run `make check` before you commit the new pin. After a `git pull` that moved the pin,
 `git submodule update` gets the pinned commit. To work on both programs at the same time, give a different folder:
-`make run EIGENKLEID_DIR=../EigenKleid`.
+`make run EIGENKLEID_DIR=../Eigenkleid`.
 
 | Key | Function |
 |---|---|
@@ -276,7 +276,7 @@ takes no commands.
 
 `make package` on macOS gives a `.dmg` for the type of processor and the version of macOS of the build computer, or later
 versions. Without `SIGN`, it has no signature of a developer, and macOS stops the first start. The receiver then opens
-System Settings, "Privacy & Security", and selects "Open Anyway" for EigenKreide. Do this only for a file from a person that
+System Settings, "Privacy & Security", and selects "Open Anyway" for Eigenkreide. Do this only for a file from a person that
 you know.
 
 A package that opens without this step needs a signature and a check by Apple ("notarization"). Do these steps one time:
@@ -309,7 +309,7 @@ The commit needs a tag with the version number, which is also at `origin`. For a
 `Cargo.toml`, run `make check`, which also changes `Cargo.lock`, and commit both files. Then, for example for 0.3.0:
 
 ```bash
-git tag -a 0.3.0 -m "EigenKreide 0.3.0"
+git tag -a 0.3.0 -m "Eigenkreide 0.3.0"
 ```
 
 ```bash
@@ -317,7 +317,7 @@ git push origin main 0.3.0
 ```
 
 `make notarize` stops without this tag. It also stops when the folder has changes without a commit, also in
-`vendor/EigenKleid`, or files that git does not know. It builds and signs the package, sends it to Apple, waits for the
+`vendor/Eigenkleid`, or files that git does not know. It builds and signs the package, sends it to Apple, waits for the
 answer, attaches it to the `.dmg` and does the check of macOS. `make package` only signs, and `make package SIGN=-` does
 not use the certificate.
 
@@ -354,29 +354,31 @@ package does not have them.
 
 ## Upgrade from EigenRab2
 
-EigenKreide was called EigenRab2 before version 0.2.0, and EigenKleid was called EigenLab2.
+Eigenkreide was called EigenRab2 before version 0.2.0, and Eigenkleid was called EigenLab2.
 
 - **Settings, history and workbenches:** close all windows of EigenRab2. The first start of `eigenkreide` or `eigenkleid`
   asks, and then moves `~/.eigenlab` to `~/.eigenkleid`. Do not start the old program after that: it makes a new
   `~/.eigenlab`. If both folders exist, only `~/.eigenkleid` is used. Your own folder `~/eigenlab` is still used, beside
   `~/eigenkleid`.
 - **macOS:** the app has a new identifier, so macOS asks again for the microphone and for folders. Delete `EigenRab2.app`.
+  An application from the last days of December 2026 can have the name `EigenKreide.app`, with a large K. Delete it before
+  you copy the new one: most disks see both names as one file. The identifier is the same, so the settings stay.
 - **Linux:** install the new package by its file; it replaces the package `eigenrab`. After `make install`, delete the
   files with the name `eigenrab` in `PREFIX`.
 - **MCP:** register the program again with the command in this file, and remove the entry `eigenrab`.
 - **Variables of the environment** with `EIGENLAB_` now start with `EIGENKLEID_`. The start warns about old ones in the
   terminal.
-- **Programs:** error identifiers start with `EigenKleid:` and not with `EigenLab:`.
+- **Programs:** error identifiers start with `Eigenkleid:` and not with `EigenLab:`.
 
 ## License
 
-Copyright (C) 2026 Michael Tesch. The source code of EigenKreide has the [Mozilla Public License 2.0](LICENSE), as EigenKleid
+Copyright (C) 2026 Michael Tesch. The source code of Eigenkreide has the [Mozilla Public License 2.0](LICENSE), as Eigenkleid
 and Eigen have. The parts from other authors in the program keep their own licenses.
 
 ## Parts from other authors
 
-"About EigenKreide" shows the versions, the licenses and the notices of all parts from other authors, and `eigenkreide --notices`
+"About Eigenkreide" shows the versions, the licenses and the notices of all parts from other authors, and `eigenkreide --notices`
 writes them. A package has them in `THIRD-PARTY-NOTICES.txt`: on macOS in the folder
 `Contents/Resources` of the app, and on Linux in `share/doc/eigenkreide`. The build makes the list from `Cargo.lock` and from the
-pinned EigenKleid. It stops, and a test fails, when a crate has a license that is not in the list of permissive licenses in
+pinned Eigenkleid. It stops, and a test fails, when a crate has a license that is not in the list of permissive licenses in
 `crates/eigenkreide/src/notices.rs`.

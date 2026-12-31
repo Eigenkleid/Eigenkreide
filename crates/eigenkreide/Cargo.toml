@@ -1,6 +1,6 @@
 [package]
 name = "eigenkreide"
-description = "Graphical user interface for EigenKleid"
+description = "Graphical user interface for Eigenkleid"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

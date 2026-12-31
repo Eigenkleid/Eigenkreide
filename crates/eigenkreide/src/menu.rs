@@ -180,7 +180,7 @@ impl App {
         use Item::{Line, System as Sys};
         let mac = ctx.os().is_mac();
         let settings = keyed("Settings...", Do::Settings, (CMD, Key::Comma));
-        let quit = keyed("Quit EigenKreide", Do::Quit, (CMD, Key::Q));
+        let quit = keyed("Quit Eigenkreide", Do::Quit, (CMD, Key::Q));
         let quit_all = item("Quit All Workbenches", Do::QuitAll);
         let doc = self.current_doc().and_then(|id| self.state.docs.get(&id));
         let free = self.state.running.is_none();
@@ -188,10 +188,10 @@ impl App {
         let mut all = Vec::new();
         if native {
             let mut items =
-                vec![item("About EigenKreide", Do::About), Line, settings.clone(), Line, Sys(System::Services), Line];
+                vec![item("About Eigenkreide", Do::About), Line, settings.clone(), Line, Sys(System::Services), Line];
             items.extend([Sys(System::Hide), Sys(System::HideOthers), Sys(System::ShowAll), Line]);
             items.extend([quit_all.clone(), quit.clone()]);
-            all.push(menu("EigenKreide", items));
+            all.push(menu("Eigenkreide", items));
         }
 
         let known = self.own.as_ref().map(|o| o.known.as_slice()).unwrap_or_default();
@@ -269,7 +269,7 @@ impl App {
 
         let mut help = vec![item("Keyboard Shortcuts", Do::Keys)];
         if !native {
-            help.push(item("About EigenKreide", Do::About));
+            help.push(item("About Eigenkreide", Do::About));
         }
         all.push(menu("Help", help));
         all
@@ -289,7 +289,7 @@ impl App {
             Item::Line,
         ]);
         let own = self.own.as_ref();
-        let name = own.map_or("EigenKreide".into(), |o| o.bench.label());
+        let name = own.map_or("Eigenkreide".into(), |o| o.bench.label());
         items.push(entry(name, Do::MainWindow).check(front == ViewportId::ROOT));
         for f in self.state.figures.iter().filter(|f| self.windows.contains(&f.id)) {
             let check = front == figure_viewport(f.id);

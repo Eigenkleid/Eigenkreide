@@ -33,8 +33,8 @@ class Eigenkreide < Formula
     ENV["HOMEBREW_OPTIMIZATION_LEVEL"] = "O3"
     if OS.mac?
       system "make", "app", "OFFLINE=1"
-      app = prefix/"EigenKreide.app"
-      prefix.install "target/dist/EigenKreide.app"
+      app = prefix/"Eigenkreide.app"
+      prefix.install "target/dist/Eigenkreide.app"
       bin.install_symlink app/"Contents/Resources/bin/eigenkleid"
       bin.install_symlink app/"Contents/Resources/bin/eigenkleid" => "ek"
       # A script, because macOS does not see the application behind a link, and then not its name and permissions.
@@ -49,9 +49,9 @@ class Eigenkreide < Formula
     on_macos do
       <<~EOS
         The application is in
-          #{opt_prefix}/EigenKreide.app
+          #{opt_prefix}/Eigenkreide.app
         To show it in the folder "Applications", make a link:
-          ln -s #{opt_prefix}/EigenKreide.app /Applications/EigenKreide.app
+          ln -s #{opt_prefix}/Eigenkreide.app /Applications/Eigenkreide.app
       EOS
     end
   end
@@ -59,6 +59,6 @@ class Eigenkreide < Formula
   test do
     assert_equal "2", shell_output("#{bin}/ek -e 'disp(1+1)'").strip
     assert_match "usage: eigenkreide", shell_output("#{bin}/ekg --help")
-    system "codesign", "--verify", "--deep", "--strict", prefix/"EigenKreide.app" if OS.mac?
+    system "codesign", "--verify", "--deep", "--strict", prefix/"Eigenkreide.app" if OS.mac?
   end
 end

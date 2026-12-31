@@ -14,7 +14,7 @@ use std::{
 };
 
 const VERSIONS: [&str; 4] = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
-const INSTRUCTIONS: &str = "Controls a running EigenKreide window, which the user also sees and uses. EigenKleid runs \
+const INSTRUCTIONS: &str = "Controls a running Eigenkreide window, which the user also sees and uses. Eigenkleid runs \
     MATLAB-compatible code. Commands and their output appear in the pane \"Commands\" of the user. After a plot command, \
     use screenshot with the number of the figure to see it.";
 
@@ -224,7 +224,7 @@ fn call(places: &Places, target: Option<&str>, params: &Value) -> io::Result<Val
     let mut line = String::new();
     BufReader::new(stream).read_line(&mut line)?;
     if line.is_empty() {
-        return Err(io::Error::other("EigenKreide was closed"));
+        return Err(io::Error::other("Eigenkreide was closed"));
     }
     Ok(serde_json::from_str(&line)?)
 }
@@ -248,7 +248,7 @@ fn connect(folder: &Path, pid: Option<u32>) -> io::Result<UnixStream> {
             Err(e) => return Err(e),
         }
     }
-    Err(io::Error::other("EigenKreide does not run, or MCP is off; ask the user to start it"))
+    Err(io::Error::other("Eigenkreide does not run, or MCP is off; ask the user to start it"))
 }
 
 #[cfg(test)]

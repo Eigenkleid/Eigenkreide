@@ -2,16 +2,16 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>EigenKreide</string>
+  <key>CFBundleName</key><string>Eigenkreide</string>
   <key>CFBundleIdentifier</key><string>org.eigenkleid.eigenkreide</string>
   <key>CFBundleExecutable</key><string>eigenkreide</string>
-  <key>CFBundleIconFile</key><string>EigenKreide</string>
+  <key>CFBundleIconFile</key><string>Eigenkreide</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>@VERSION@</string>
   <key>CFBundleVersion</key><string>@VERSION@</string>
   <key>NSHumanReadableCopyright</key><string>Copyright (C) 2026 Michael Tesch</string>
   <key>LSMinimumSystemVersion</key><string>@SYSTEM@</string>
-  <key>NSMicrophoneUsageDescription</key><string>A program that you run in EigenKreide records sound.</string>
+  <key>NSMicrophoneUsageDescription</key><string>A program that you run in Eigenkreide records sound.</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict>
 </plist>

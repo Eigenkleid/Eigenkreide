@@ -9,7 +9,7 @@ pub const VERSION: &str = env!("EIGENKLEID_VERSION");
 pub const COMMIT: &str = env!("EIGENKLEID_COMMIT");
 /// The program can read MAT-files of version 7.3.
 pub const HDF5: bool = !env!("EIGENKLEID_HDF5").is_empty();
-/// The notices of the parts of EigenKleid from other authors.
+/// The notices of the parts of Eigenkleid from other authors.
 pub const NOTICES: &str = include_str!(concat!(env!("OUT_DIR"), "/notices.txt"));
 
 #[repr(C)]

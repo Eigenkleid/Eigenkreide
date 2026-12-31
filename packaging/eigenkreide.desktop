@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=EigenKreide
-Comment=Graphical user interface for EigenKleid
+Name=Eigenkreide
+Comment=Graphical user interface for Eigenkleid
 Exec=eigenkreide
 Icon=eigenkreide
 StartupWMClass=eigenkreide

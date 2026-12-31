@@ -332,7 +332,7 @@ impl Settings {
             |ui| {
                 if self.shared.is_some() {
                     ui.horizontal(|ui| {
-                        ui.selectable_value(&mut self.second, false, "EigenKreide");
+                        ui.selectable_value(&mut self.second, false, "Eigenkreide");
                         ui.selectable_value(&mut self.second, true, "Shared with eigenkleid");
                     });
                     ui.separator();

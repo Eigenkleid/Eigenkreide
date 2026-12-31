@@ -3,17 +3,17 @@ use std::{env, fs, path::Path, path::PathBuf, process::Command};
 
 fn main() {
     let here = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
-    let dir = env::var("EIGENKLEID_DIR").map(PathBuf::from).unwrap_or_else(|_| here.join("../../vendor/EigenKleid"));
+    let dir = env::var("EIGENKLEID_DIR").map(PathBuf::from).unwrap_or_else(|_| here.join("../../vendor/Eigenkleid"));
     let dir = dir
         .canonicalize()
         .ok()
         .filter(|d| d.join("CMakeLists.txt").exists())
-        .unwrap_or_else(|| panic!("no EigenKleid sources in {}; run: git submodule update --init", dir.display()));
+        .unwrap_or_else(|| panic!("no Eigenkleid sources in {}; run: git submodule update --init", dir.display()));
     println!("cargo:rerun-if-env-changed=EIGENKLEID_DIR");
     for p in ["shim"]
         .map(|p| here.join(p))
         .into_iter()
-        .chain(["EigenKleid", "src", "cli", "CMakeLists.txt"].map(|p| dir.join(p)))
+        .chain(["Eigenkleid", "src", "cli", "CMakeLists.txt"].map(|p| dir.join(p)))
     {
         println!("cargo:rerun-if-changed={}", p.display());
     }
@@ -39,7 +39,7 @@ fn main() {
     for lib in ["kreideshim", "eigenkleid"] {
         println!("cargo:rustc-link-lib=static={lib}");
     }
-    // Optional in EigenKleid; the sound part loads the sound libraries of the system at run time.
+    // Optional in Eigenkleid; the sound part loads the sound libraries of the system at run time.
     for lib in ["eigenkleid-audio", "eigenkleid-images", "eigenkleid-archive"] {
         if out.join(format!("eigenkleid/lib{lib}.a")).exists() {
             println!("cargo:rustc-link-lib=static={lib}");
@@ -103,19 +103,19 @@ fn programs(cmake: &Path) {
     fs::rename(new, build.with_file_name("eigenkleid")).unwrap();
 }
 
-/// Writes the version of EigenKleid and the notices of the parts from other authors.
+/// Writes the version of Eigenkleid and the notices of the parts from other authors.
 fn notices(dir: &Path, downloads: &Path, hdf5: Option<PathBuf>) {
     let cmake = fs::read_to_string(dir.join("CMakeLists.txt")).unwrap();
     let after = |key: &str, end: char| {
         let rest = cmake.split_once(key).map_or("", |(_, r)| r);
         rest.split(end).next().unwrap_or_default().trim().to_owned()
     };
-    println!("cargo:rustc-env=EIGENKLEID_VERSION={}", after("project(EigenKleid VERSION", 'L'));
+    println!("cargo:rustc-env=EIGENKLEID_VERSION={}", after("project(Eigenkleid VERSION", 'L'));
     let git = |args: &[&str]| {
         let out = Command::new("git").current_dir(dir).args(args).output().ok().filter(|o| o.status.success())?;
         Some(String::from_utf8_lossy(&out.stdout).trim().to_owned())
     };
-    // A folder without its own repository can be inside the one of EigenKreide.
+    // A folder without its own repository can be inside the one of Eigenkreide.
     let own =
         git(&["rev-parse", "--show-toplevel"]).is_some_and(|t| Path::new(&t).canonicalize().is_ok_and(|t| t == dir));
     let commit = if own { git(&["describe", "--always", "--dirty", "--exclude=*", "--abbrev=12"]) } else { None };
@@ -129,7 +129,7 @@ fn notices(dir: &Path, downloads: &Path, hdf5: Option<PathBuf>) {
     let commit = after("EIGENKLEID_EIGEN_COMMIT \"", '"');
     let mut text = format!(
         "Eigen\nhttps://gitlab.com/libeigen/eigen, commit {commit}\n\n\
-         EigenKleid uses the C++ templates of Eigen without changes, under the Mozilla Public\n\
+         Eigenkleid uses the C++ templates of Eigen without changes, under the Mozilla Public\n\
          License 2.0. The source code of this version is at\n\
          https://gitlab.com/libeigen/eigen/-/tree/{commit}\n\
          Some files have the Apache License 2.0 or the BSD license of Intel.\n\n"
@@ -140,7 +140,7 @@ fn notices(dir: &Path, downloads: &Path, hdf5: Option<PathBuf>) {
         text += &fs::read_to_string(file).unwrap_or_default();
         text += "\n";
     }
-    // The first part of the file is about EigenKleid itself.
+    // The first part of the file is about Eigenkleid itself.
     let notice = fs::read_to_string(dir.join("NOTICE")).unwrap();
     let (_, others) = notice.split_once(&format!("\n{line}\n")).expect("NOTICE has no line between its parts");
     text += &format!("{line}\n{others}");

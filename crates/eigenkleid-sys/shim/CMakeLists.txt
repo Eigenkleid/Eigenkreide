@@ -39,7 +39,7 @@ file(WRITE ${CMAKE_BINARY_DIR}/hdf5.txt "${PARTS}")
 add_subdirectory(${EIGENKLEID_DIR} eigenkleid)
 
 # CMake finds the shared files of libaec; with the static ones, the command-line program needs no installed library.
-get_target_property(LINKED EigenKleid INTERFACE_LINK_LIBRARIES)
+get_target_property(LINKED Eigenkleid INTERFACE_LINK_LIBRARIES)
 foreach(PART sz aec)
   if(PART_${PART} AND PART_hdf5)
     string(REGEX REPLACE "[^;<>:]*/lib${PART}[.](dylib|so)[^;<>]*" "${PART_${PART}}" LINKED "${LINKED}")
@@ -51,11 +51,11 @@ foreach(PART sz aec)
     endif()
   endif()
 endforeach()
-set_target_properties(EigenKleid PROPERTIES INTERFACE_LINK_LIBRARIES "${LINKED}")
+set_target_properties(Eigenkleid PROPERTIES INTERFACE_LINK_LIBRARIES "${LINKED}")
 
 # The lists of small blocks replace operator new; as object files, the linker keeps them.
 add_library(kreideshim STATIC shim.cpp $<TARGET_OBJECTS:eigenkleid_small_blocks>)
 target_compile_features(kreideshim PRIVATE cxx_std_17)
 target_compile_options(kreideshim PRIVATE -Wall -Wextra)
-target_link_libraries(kreideshim PRIVATE EigenKleid::eigenkleid)
+target_link_libraries(kreideshim PRIVATE Eigenkleid::eigenkleid)
 add_custom_target(kreide_all DEPENDS kreideshim eigenkleid-cli)

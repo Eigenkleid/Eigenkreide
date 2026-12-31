@@ -1,4 +1,4 @@
-# EigenKreide: design of a Rust user interface for EigenKleid
+# Eigenkreide: design of a Rust user interface for Eigenkleid
 
 Date: 2026-12-25. Decisions by the operator are marked **decided**. Milestones 1 to 4 have a first version; section 7
 lists what is missing.
@@ -8,10 +8,10 @@ lists what is missing.
 | Question | Decision |
 |---|---|
 | UI framework | egui with eframe and wgpu (**decided**) |
-| Connection to EigenKleid | the C++ library in the same process, behind a small C API and one Rust trait (**decided**) |
+| Connection to Eigenkleid | the C++ library in the same process, behind a small C API and one Rust trait (**decided**) |
 | Figures | docked tabs, which can become separate windows (**decided**) |
 | Sequence | prompt and workspace, then figures, then the editor (proposed; accepted as the plan) |
-| License | MPL 2.0, as EigenKleid and Eigen have (**decided**) |
+| License | MPL 2.0, as Eigenkleid and Eigen have (**decided**) |
 
 ## 2. egui or GPUI
 
@@ -77,13 +77,13 @@ points. "CPU" is the processor time of the whole process for each frame. Linux w
 Slint (GPL option, stable 1.x) is the first alternative to examine then. iced, Xilem, Floem, Makepad, Freya, Tauri and
 Dioxus were compared by release data only.
 
-## 3. Connection to EigenKleid
+## 3. Connection to Eigenkleid
 
 | | Library in the process (**decided**) | Separate process |
 |---|---|---|
 | Large data | shared without a copy: arrays are reference-counted and copy on write | protocol and shared memory |
-| Crash (MEX, EigenKleid) | ends the program | ends the workspace only |
-| Stop of one long built-in function | not possible without checks in EigenKleid | possible by force |
+| Crash (MEX, Eigenkleid) | ends the program | ends the workspace only |
+| Stop of one long built-in function | not possible without checks in Eigenkleid | possible by force |
 | Pool workers | threads in the process | threads in the other process |
 | Build | CMake from `build.rs` | two programs |
 
@@ -92,7 +92,7 @@ point at which it can stop.
 
 Rules that follow:
 
-- **One Rust trait**, `Engine`, is the only way to the interpreter. A helper process, or a version of EigenKleid in Rust,
+- **One Rust trait**, `Engine`, is the only way to the interpreter. A helper process, or a version of Eigenkleid in Rust,
   can replace the implementation later.
 - **No C++ types outside `eigenkleid-sys`.** The C API has opaque handles; no C++ exception crosses it.
 - The declarations of the C API are written by hand. It has approximately 30 functions, and `bindgen` would add
@@ -130,12 +130,12 @@ interpreter changes or clears the original.
 | Item | Decision |
 |---|---|
 | Place | The folder of the workbench: `workspace.mat`, `session` (working directory, names of variables that were not saved), `lock` (with the process number), `window.json`, `unsaved.json` |
-| Format | MAT-file version 5, written by the functions of EigenKleid |
+| Format | MAT-file version 5, written by the functions of Eigenkleid |
 | Time | on the interpreter thread, two seconds after a command if no other command comes and the variables have at most 64 MB; always at the end of the program |
 | Replacement | a complete new file is renamed over the old one |
 | First start | the home folder and no variables |
 | Objects | saved with their class; if the next session does not find the class in its folder, the values are in a structure, with a warning |
-| Values that EigenKleid cannot write | function handles and some objects, for example of `onCleanup`: the complete variable is left out, and the next session shows its name |
+| Values that Eigenkleid cannot write | function handles and some objects, for example of `onCleanup`: the complete variable is left out, and the next session shows its name |
 | GPU arrays | saved as usual arrays |
 | Global variables | saved with their value; they are not global in the next session |
 | File that cannot be read | renamed to `workspace-unreadable.mat`, so that no save replaces it |
@@ -145,28 +145,28 @@ interpreter changes or clears the original.
 After a crash, the state of the last idle time is there. When a long builtin function does not stop within two seconds
 at the end, the same state remains.
 
-`exit` and `quit` of EigenKleid throw an `ExitRequest`, which `try` does not catch, and clear all variables at the end of
+`exit` and `quit` of Eigenkleid throw an `ExitRequest`, which `try` does not catch, and clear all variables at the end of
 the evaluation, so that the `onCleanup` tasks run. The binding saves the base workspace before that. Then the window closes, and the process ends with the code.
 
-## 4. What EigenKleid must add
+## 4. What Eigenkleid must add
 
-The first milestones work without changes in EigenKleid. The C API is in this repository until it is stable.
+The first milestones work without changes in Eigenkleid. The C API is in this repository until it is stable.
 
 | Addition | Reason | Interim solution here |
 |---|---|---|
-| `requestInterrupt()`: an atomic flag, read in `tick`, `execBlock` and the wait loops of the pool | Stop | not necessary: EigenKleid has it |
+| `requestInterrupt()`: an atomic flag, read in `tick`, `execBlock` and the wait loops of the pool | Stop | not necessary: Eigenkleid has it |
 | Interrupt checks in long functions (`svd`, `eig`, solvers) | Stop | none |
 | `drawnow` and `input` | animation and dialogs | not necessary: `drawnow` and `pause` call the binding, and `input`, `menu` and `keyboard` read their lines through `setLineReader`; `clc` is replaced by the binding |
 | Object numbers and change marks in `GraphicsObject` | cheap updates | the binding compares data pointers |
 | Automatic `CLim`, the default color map `parula`, the contour matrix | figures and `get` must agree | the binding replaces `get`, `colormap` and the contour functions |
-| Automatic limits and ticks, also for the colors | figures and `xlim` must agree | not necessary: EigenKleid computes them (`axisLimits`, `axisTicks`), and the window has no rule of its own |
+| Automatic limits and ticks, also for the colors | figures and `xlim` must agree | not necessary: Eigenkleid computes them (`axisLimits`, `axisTicks`), and the window has no rule of its own |
 | `print`, `saveas`, `exportgraphics` | export | defined by the binding |
-| Controls, callbacks, `uiwait`, `ginput`, dialogs, with events from other threads | interactive figures | not necessary: EigenKleid has them; section 5.3 |
+| Controls, callbacks, `uiwait`, `ginput`, dialogs, with events from other threads | interactive figures | not necessary: Eigenkleid has them; section 5.3 |
 | An option without the warning "Figures are not displayed" | a UI displays them | the binding sets the internal mark |
 | Some objects in MAT-files | state of a session | the next session shows the names of variables that were not saved |
 | Output of MEX files through the output function | "Commands" | goes to the standard output |
 
-The graphics functions of EigenKleid are more than stubs: the objects, properties, limits and ticks exist. The UI needs a
+The graphics functions of Eigenkleid are more than stubs: the objects, properties, limits and ticks exist. The UI needs a
 renderer, not a second object model.
 
 ## 5. Application
@@ -220,7 +220,7 @@ the keyboard, or had it before the click on the menu. "Quit" closes the main win
 
 **Notices.** The build script of `eigenkreide` reads `cargo metadata` for the target and collects the license files of all
 linked crates; equal texts are there one time. `notices/more.txt` has the parts that no crate file names, for example the
-Rust library and mhchem. `eigenkleid-sys` adds Eigen, isocline and the NOTICE file of EigenKleid without its first part.
+Rust library and mhchem. `eigenkleid-sys` adds Eigen, isocline and the NOTICE file of Eigenkleid without its first part.
 
 **Two programs.** The user decided that one installation gives `ek` and `ekg`, and that no command-line mode is written in Rust.
 The CMake build of `eigenkleid-sys` therefore has the target `eigenkleid-cli` too; it links the library that the shim uses, so
@@ -241,7 +241,7 @@ channels that would have to go through a socket. `App` has one workspace, one la
 one of each for each window. The start, the lock, a crash of an engine and MCP also change.
 
 **First start.** Without `~/.eigenkleid/config` or the folder of the default workbench, a window asks before anything is
-written. The class `FirstStart` of EigenKleid finds the files and creates them, also for the program `eigenkleid`. Both programs
+written. The class `FirstStart` of Eigenkleid finds the files and creates them, also for the program `eigenkleid`. Both programs
 share `~/.eigenkleid` (or `EIGENKLEID_PREFDIR`); the files of only this program are in its folder `eigenkreide`.
 
 **Settings.** Theme, and a font with a size for texts and for code, in `~/.eigenkleid/eigenkreide/settings.json`. The fonts of the computer
@@ -250,7 +250,7 @@ font file is not valid, so each file is tested first, and a missing font gives t
 their own and the light colors in both themes, so that the window and an exported file agree.
 
 **Settings of `eigenkleid`.** `~/.eigenkleid/config` has the settings that both programs use: history, prompts, number format,
-search path, startup script, workers and the largest array. The class `Settings` of EigenKleid reads and writes it. The
+search path, startup script, workers and the largest array. The class `Settings` of Eigenkleid reads and writes it. The
 interpreter thread uses the file and runs the script before it restores the variables, so that a saved variable stays as
 it was and its class is on the path. An `exit` in the script does not save, because the variables are not restored yet.
 
@@ -277,7 +277,7 @@ the button "Keep as..."; `layout.rs` has the docked tabs, and `place.rs` the win
 | Question | Decision |
 |---|---|
 | Unit of isolation | one process for each workbench: the working directory, the MEX files and a crash belong to the process |
-| Format of the variables | version 5 now. Version 7.3 when EigenKleid can write it, because one variable is limited to 4 GB in version 5, and HDF5 can replace single variables |
+| Format of the variables | version 5 now. Version 7.3 when Eigenkleid can write it, because one variable is limited to 4 GB in version 5, and HDF5 can replace single variables |
 | Can a user open any MAT-file as a workbench? | no, import only (`load`), so that the program never changes a data file without a command. A folder with a `workspace.mat` but without `session` is refused, because the file can belong to the user |
 | Names and place | `~/.eigenkleid/workbenches/<name>`, and a path if the text has a `/`. The setting `workbench` gives another folder for `default` |
 | Start | `eigenkreide --workbench <name>`, and "New Workbench" and "Open Workbench..." in the menu File, which start a process |
@@ -295,25 +295,25 @@ HDF5 is often built without thread safety, so only one `load` runs at a time, al
 
 ### 5.3 Controls in figures
 
-The object model, the callbacks and the layout are in EigenKleid. The window draws the controls and sends what the user
+The object model, the callbacks and the layout are in Eigenkleid. The window draws the controls and sends what the user
 does. State: controls, menus, `ginput` and dialogs work. `pulse_demod.m` and `slice_2d.m` of Spinach are tested.
 
 | Topic | Decision |
 |---|---|
 | Place | above the axes, in the same figure tab or figure window, in the order of the tree: a panel, then its content |
 | Data | the snapshot of a figure has a list `Controls`: kind, rectangle in points, text, value, colors, font size |
-| Layout | only EigenKleid computes it (units, panels, `uigridlayout`), because programs read the same numbers. The window sends the size of the figure after a change, and stretches the old rectangles until the new ones come |
+| Layout | only Eigenkleid computes it (units, panels, `uigridlayout`), because programs read the same numbers. The window sends the size of the figure after a change, and stretches the old rectangles until the new ones come |
 | Look | native egui widgets with the light colors of figures. Colors of the program are used when they are set |
 | Classic slider | an own widget with arrows: egui has no slider with a small and a large step, and programs use `SliderStep` |
 | Values | each event has a number. The window shows the value of the user until the interpreter tells that this event is done, so that a slider does not jump back |
 | Text field | sends its text at Enter or when it loses the keyboard; Escape restores the old text |
 | Keyboard | a field that is clicked keeps the keyboard. The prompt gets typed text only when nothing else has the keyboard |
-| Moving a knob | sends events with `end` false, and one with `end` true. Events of a movement that wait become one, in EigenKleid |
+| Moving a knob | sends events with `end` false, and one with `end` true. Events of a movement that wait become one, in Eigenkleid |
 | Close | the close button sends an event for `CloseRequestFcn`; the tab goes away when the figure is deleted. This must also work during `uiwait` |
-| `ginput` | EigenKleid sets `Pointer` to `crosshair` and uses the usual mouse and key events. The cursor becomes a cross, and a note tells how to end. A click gives data units, also on log axes and in images seen from above. Zoom and pan are off during this time |
+| `ginput` | Eigenkleid sets `Pointer` to `crosshair` and uses the usual mouse and key events. The cursor becomes a cross, and a note tells how to end. A click gives data units, also on log axes and in images seen from above. Zoom and pan are off during this time |
 | Mouse and keys | the axes under the pointer are the target, or the figure. A figure takes the keyboard after a click, and only when the program can use keys. A callback for the wheel takes the wheel, and callbacks for the mouse turn zoom and pan off |
 | Tables | the snapshot has the texts of at most 200 000 cells, and is made again only after a change |
-| Scroll bars | a container with `Scrollable` cuts its content. The bars and the wheel send the new place; EigenKleid moves the content |
+| Scroll bars | a container with `Scrollable` cuts its content. The bars and the wheel send the new place; Eigenkleid moves the content |
 | `pause` without a time | the pane "Commands" shows "Press a key to continue", and the next key goes to the program and not to the prompt |
 | `input`, `menu`, `keyboard` | the interpreter sends the question with a number and waits; callbacks run and Stop works during this time. The question replaces the prompt in "Commands", and `Engine::answer` gives the line. A callback can ask during a question; the last question gets its answer first |
 | `clipboard` | the interpreter asks the window, because only the window can use the clipboard on all systems. Workers of a pool keep a text of their own |
@@ -329,7 +329,7 @@ does. State: controls, menus, `ginput` and dialogs work. `pulse_demod.m` and `sl
 | Do controls follow the dark theme? | no, figures stay light |
 
 Missing here: bold text and font names, dialogs that block the other windows, and the point of an object in a turned 3-D
-view for `ButtonDownFcn`. Missing in EigenKleid: styles of table cells, sorting by the user, check boxes in trees, toolbars,
+view for `ButtonDownFcn`. Missing in Eigenkleid: styles of table cells, sorting by the user, check boxes in trees, toolbars,
 `uisetcolor` and `uisetfont`.
 
 First programs: `pulse_demod.m` (buttons, field, slider, `uiwait`), `slice_2d.m` and `int_2d.m` (`ginput`), `gslice.m`
@@ -337,7 +337,7 @@ First programs: `pulse_demod.m` (buttons, field, slider, `uiwait`), `slice_2d.m`
 
 ### 5.4 Groups and transforms
 
-EigenKleid keeps the objects, the `Matrix` property and the automatic limits. This program draws the children.
+Eigenkleid keeps the objects, the `Matrix` property and the automatic limits. This program draws the children.
 
 | Part | Decision |
 |---|---|
@@ -345,25 +345,25 @@ EigenKleid keeps the objects, the `Matrix` property and the automatic limits. Th
 | 2-D | the matrix changes the points in the snapshot. Bars, areas, stems and error bars below a transform become polygons and lines, so that they can turn |
 | 3-D | a mesh keeps its data and has a place. A new matrix writes the corners again and keeps the triangles and colors. The change is made with double precision before the logarithm of an axis |
 | 3-D or 2-D | solid objects and `ZData` in groups count too. A matrix that moves points out of the plane does not change the view |
-| Limits | those of EigenKleid, which use the changed corners of each shape |
+| Limits | those of Eigenkleid, which use the changed corners of each shape |
 | Visible | a hidden group hides its children (as in Octave) |
 | `HandleVisibility` | "off" removes the entry in the legend, and the object is drawn (as in Octave) |
 | Legend | one entry for a group with a `DisplayName`; the names of its children are not used (as in Octave) |
 | Constant lines | a transform does not move them |
 
-Missing in EigenKleid: `makehgtform`, clicks on objects below a transform, and the `ButtonDownFcn` of a group for a click on
+Missing in Eigenkleid: `makehgtform`, clicks on objects below a transform, and the `ButtonDownFcn` of a group for a click on
 its child.
 
 ## 6. Crates
 
 | Crate | Content | Depends on |
 |---|---|---|
-| `eigenkleid-sys` | C API (C++), CMake build of EigenKleid, raw declarations | EigenKleid |
+| `eigenkleid-sys` | C API (C++), CMake build of Eigenkleid, raw declarations | Eigenkleid |
 | `kreide-engine` | trait `Engine`, interpreter thread, snapshots; no UI | `eigenkleid-sys` |
 | `eigenkreide` | the program | `kreide-engine`, `kreide-plot`, egui |
 | `kreide-plot` | wgpu renderer for 3-D axes and images | `kreide-engine` (data types), wgpu |
 
-The EigenKleid sources are the git submodule `vendor/EigenKleid` at a pinned commit, which moves only on purpose and after
+The Eigenkleid sources are the git submodule `vendor/Eigenkleid` at a pinned commit, which moves only on purpose and after
 the tests pass. `EIGENKLEID_DIR` gives a different folder. The first build downloads Eigen, PCRE2, miniaudio, stb and
 miniz, and links them into the program. The program exports the MEX C functions, because MEX files take them from the
 main program. A test compiles and calls a MEX file (macOS only).
@@ -382,7 +382,7 @@ State on 2026-12-25:
 
 | Milestone | Works | Missing |
 |---|---|---|
-| 1 | prompt with Emacs keys and history search, output, completion with the code of `eigenkleid` (`EigenKleid/LineEdit.h`), saved workspace and working directory, `exit`, themes, font selection, Stop for loops, output, `drawnow` and `pause` | Stop between statements without a loop and in long functions |
+| 1 | prompt with Emacs keys and history search, output, completion with the code of `eigenkleid` (`Eigenkleid/LineEdit.h`), saved workspace and working directory, `exit`, themes, font selection, Stop for loops, output, `drawnow` and `pause` | Stop between statements without a loop and in long functions |
 | 2 | tables of numeric, logical and cell arrays; a double-click on a cell prepares an assignment | views for structures and tables; numeric cells show 5 digits |
 | 3 | line, stair, stem, scatter, bar, histogram, area, error bar, constant line, text; limits, log axes, legend, `subplot` | bars on a logarithmic axis, marker colors for each point, legend position |
 | 4 | surface, mesh, patch, image, contour, 3-D lines, markers and arrows, transparency, one light, color map, color bar, rotation, zoom, view in the interpreter, LaTeX labels, export as PNG, JPG, SVG and PDF | custom place of the color bar, material properties, `getframe`, `savefig`, LaTeX in tick labels |
@@ -396,9 +396,9 @@ The Linux package needs the glibc of the build computer or a later one, and does
 
 | Question | Proposed default |
 |---|---|
-| License of the UI | MPL 2.0, as EigenKleid and Eigen have; the parts from other authors have permissive licenses |
-| May the C API and the interrupt flag move into EigenKleid? | yes, after milestone 3 |
-| EigenKleid as a neighbor folder or a git submodule? | submodule at a pinned commit; `EIGENKLEID_DIR` for a different folder |
+| License of the UI | MPL 2.0, as Eigenkleid and Eigen have; the parts from other authors have permissive licenses |
+| May the C API and the interrupt flag move into Eigenkleid? | yes, after milestone 3 |
+| Eigenkleid as a neighbor folder or a git submodule? | submodule at a pinned commit; `EIGENKLEID_DIR` for a different folder |
 | Limit of the save while the program runs | 64 MB of variables |
 | Settings that `eigenkleid` and this program share | `~/.eigenkleid/config`, section 5 |
 | Is Windows a target? | not before milestone 6 |

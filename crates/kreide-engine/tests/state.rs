@@ -18,7 +18,7 @@ fn configured(
     commands: &[&str],
     pause: Duration,
 ) -> (String, Vec<Variable>, Option<i32>) {
-    let mut engine = EigenKleid::start_with(folder, Some(state), config, || {});
+    let mut engine = Eigenkleid::start_with(folder, Some(state), config, || {});
     commands.iter().for_each(|c| engine.eval(c));
     let (mut left, mut text, mut variables, mut code) = (commands.len(), String::new(), vec![], None);
     let begin = Instant::now();

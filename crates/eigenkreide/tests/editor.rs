@@ -8,7 +8,7 @@ use egui_kittest::{
     kittest::{NodeT, Queryable},
 };
 use eigenkreide::{App, Settings};
-use kreide_engine::{EigenKleid, Input};
+use kreide_engine::{Eigenkleid, Input};
 use std::{
     fs,
     time::{Duration, Instant},
@@ -18,7 +18,7 @@ type Window = Harness<'static, App>;
 
 fn window(folder: &std::path::Path) -> Window {
     let gpu = common::gpu();
-    let engine = Box::new(EigenKleid::start(folder, || {}));
+    let engine = Box::new(Eigenkleid::start(folder, || {}));
     let app = App::new(engine, Default::default(), Some(gpu.clone()), Settings::load(&Default::default(), None));
     Harness::builder()
         .with_size([1200.0, 800.0])

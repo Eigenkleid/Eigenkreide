@@ -3,14 +3,14 @@ mod common;
 
 use egui_kittest::{Harness, kittest::Queryable};
 use eigenkreide::{App, Settings};
-use kreide_engine::{ConfigFile, EigenKleid};
+use kreide_engine::{ConfigFile, Eigenkleid};
 use std::time::{Duration, Instant};
 
 fn window() -> Harness<'static, App> {
     window_with(None)
 }
 fn window_with(file: Option<std::path::PathBuf>) -> Harness<'static, App> {
-    let engine = EigenKleid::start(&common::folder(), || {});
+    let engine = Eigenkleid::start(&common::folder(), || {});
     let gpu = common::gpu();
     let app = App::new(
         Box::new(engine),
@@ -256,7 +256,7 @@ fn settings_shared_with_eigenkleid() {
     std::fs::write(&file, text).unwrap();
     let config = Some(ConfigFile::new(file.clone()));
     let gpu = common::gpu();
-    let engine = EigenKleid::start_with(&common::folder(), None, config.clone(), || {});
+    let engine = Eigenkleid::start_with(&common::folder(), None, config.clone(), || {});
     let settings = Settings::load(&Default::default(), None).share(config);
     let app = App::new(Box::new(engine), Default::default(), Some(gpu.clone()), settings);
     let mut h = harness(app, gpu, None);

@@ -37,7 +37,7 @@ fn all_crates_have_a_permissive_license() {
 fn the_text_has_all_parts() {
     let text = eigenkreide::about::notices();
     for part in [
-        "EigenKreide and of EigenKleid has the Mozilla Public License 2.0",
+        "Eigenkreide and of Eigenkleid has the Mozilla Public License 2.0",
         "Mozilla Public License Version 2.0",
         "Marcel Paz Goldschen-Ohm",
         "Anton Mikhailov",
