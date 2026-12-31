@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=EigenKreide
+Comment=Graphical user interface for EigenKleid
+Exec=eigenkreide
+Icon=eigenkreide
+StartupWMClass=eigenkreide
+Terminal=false
+Categories=Science;Math;

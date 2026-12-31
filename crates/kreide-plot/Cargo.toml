@@ -1,0 +1,14 @@
+[package]
+name = "kreide-plot"
+description = "Draws 3-D axes with wgpu into a texture, without a user interface"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+bytemuck = { version = "1", features = ["derive"] }
+kreide-engine.workspace = true
+wgpu = "30"
+
+[dev-dependencies]
+pollster = "1"

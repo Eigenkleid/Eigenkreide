@@ -1,0 +1,19 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+license = "MPL-2.0"
+
+[workspace.dependencies]
+eigenkleid-sys = { path = "crates/eigenkleid-sys" }
+kreide-engine = { path = "crates/kreide-engine" }
+kreide-plot = { path = "crates/kreide-plot" }
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2

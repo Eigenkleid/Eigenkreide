@@ -1,0 +1,2 @@
+This folder is the value of matlabroot in EigenKreide. Its folder "toolbox" exists only in the interpreter,
+not on the disk.

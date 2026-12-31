@@ -1,0 +1,4 @@
+[submodule "vendor/EigenKleid"]
+	path = vendor/EigenKleid
+	url = ../Eigenkleid.git
+	branch = main
