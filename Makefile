@@ -29,6 +29,8 @@ ROOT_TEXT := $(or $(EIGENKLEID_DIR),$(SUBMODULE))/cli/matlabroot.txt
 # "make fetch" downloads into this folder; with OFFLINE=1 a build uses only it.
 DOWNLOADS := $(CURDIR)/target/downloads
 OFFLINE ?=
+SYSTEM_PCRE2 ?=
+export EIGENKREIDE_SYSTEM_PCRE2 := $(SYSTEM_PCRE2)
 ifneq ($(OFFLINE),)
 export EIGENKREIDE_DOWNLOADS := $(DOWNLOADS)
 export CARGO_NET_OFFLINE := true
@@ -63,6 +65,7 @@ help: ## Show this text
 	@echo "  ARGS=...          arguments for run, for example: make run ARGS=\"--empty .\""
 	@echo "  EIGENKLEID_DIR=.. folder of the Eigenkleid sources (default: $(SUBMODULE))"
 	@echo "  OFFLINE=1         build without a network, after make fetch"
+	@echo "  SYSTEM_PCRE2=1    link the installed PCRE2, not a copy of it"
 	@echo "  PREFIX=...        folder for install (now: $(PREFIX))"
 	@echo "  SIGN=...          identity for the signature of the macOS package (default: none)"
 	@echo "  NOTARY_PROFILE=.. keychain profile of notarytool, for notarize"
@@ -90,7 +93,8 @@ upgrade: ## Move the pin to the newest Eigenkleid and build the program with it
 	git submodule update --init --remote $(SUBMODULE)
 	cargo build --release
 	@git --no-pager diff --submodule=log $(SUBMODULE)
-	@echo "Next: make check, then commit $(SUBMODULE)."
+	python3 packaging/homebrew/release.py --pins
+	@echo "Next: make check, then commit $(SUBMODULE) and Formula."
 
 run: sources ## Build and start the program
 	cargo run --release -- $(ARGS)
@@ -113,6 +117,7 @@ linux: ## Look for problems in the Rust code for Linux, also on macOS; needs rus
 
 check: ## Do this before a commit: format check, lint and tests
 	cargo fmt --all --check
+	python3 packaging/homebrew/release.py --check
 	$(MAKE) lint
 	$(MAKE) test
 
@@ -178,6 +183,9 @@ tree:
 	mkdir -p "$(PREFIX)/bin" "$(PREFIX)/lib/eigenkleid" "$(PREFIX)/share/eigenkreide/eigenkleid-root" "$(PREFIX)/$(MAN)" \
 	  "$(PREFIX)/share/doc/eigenkreide"
 	install -m 755 $(PROGRAM) $(COMMAND) "$(PREFIX)/bin/"
+ifeq ($(SYSTEM),Darwin)
+	codesign --force --sign - --identifier org.eigenkleid.eigenkreide "$(PREFIX)/bin/eigenkreide"
+endif
 	ln -sfn eigenkleid "$(PREFIX)/bin/ek"
 	ln -sfn eigenkreide "$(PREFIX)/bin/ekg"
 	install -m 644 $(ROOT_TEXT) "$(PREFIX)/lib/eigenkleid/"

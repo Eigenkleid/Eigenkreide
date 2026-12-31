@@ -228,7 +228,12 @@ the library is compiled one time. The build script copies the program to the fol
 macOS it is in `Contents/Resources/bin`: it looks for `../lib/eigenkleid`, and a folder for code cannot have text files.
 
 **Homebrew.** A formula, not a cask: the user wants to give only sources. Homebrew permits the network only in `fetch`, so
-`make fetch` does all downloads, and `OFFLINE=1` tells Cargo and CMake (`FETCHCONTENT_FULLY_DISCONNECTED`) to use them.
+the formula names each source of Eigenkleid with its checksum, and `OFFLINE=1` tells Cargo and CMake
+(`FETCHCONTENT_FULLY_DISCONNECTED`) to use them. PCRE2 comes from Homebrew. Eigen does not, because Eigenkleid does not compile
+with its version 5.0.1; the others are single files or have no formula. homebrew-core takes no
+formula with an application bundle as its main result, so the formula installs plain programs. `eigenkreide` has a copy of its
+`Info.plist` inside, which gives macOS the name for the menu and the text for the microphone, and it sets its icon when it starts.
+In the Dock it has the name of its file.
 
 **Menu Window.** Each process writes its name and folder to `<process>.name` beside its socket. The others read it every two
 seconds. A choice sends "show" to the socket, and the target activates itself, because one program cannot raise the window of

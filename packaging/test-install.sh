@@ -5,7 +5,10 @@ set -eu
 # The name is short, because the path of a socket has a limit.
 work=$(mktemp -d /tmp/ek.XXXXXX)
 work=$(cd "$work" && pwd -P)
-trap 'rm -rf "${work:?}"' EXIT
+child=
+end() { [ -z "$child" ] || kill "$child" 2> /dev/null || :; rm -rf "${work:?}"; }
+trap end EXIT
+trap 'exit 1' INT TERM
 fail() { echo "test-install: $1" >&2; exit 1; }
 is() { [ "$2" = "$3" ] || fail "$1 is '$2' and not '$3'"; }
 
@@ -53,9 +56,10 @@ for p in "$ekg" "$work/links/ekg"; do
   n=0
   while kill -0 $child 2> /dev/null; do
     n=$((n + 1))
-    [ $n -lt 300 ] || { kill $child; fail "$p does not end"; }
+    [ $n -lt 300 ] || fail "$p does not end"
     sleep 0.1
   done
+  child=
   is "matlabroot and prefdir of $p" "$(cat "$out")" "$(printf '%s\n%s' "${folders#* }" "$work/home/.eigenkleid")"
 done
 echo "test-install: passed"

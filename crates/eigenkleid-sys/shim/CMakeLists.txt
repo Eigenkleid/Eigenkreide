@@ -8,8 +8,9 @@ foreach(O TESTS BENCH)
 endforeach()
 # The command-line program links the same library.
 set(EIGENKLEID_BUILD_CLI ON CACHE BOOL "" FORCE)
-# The downloaded PCRE2 is a part of the library, so the package does not need an installed one.
-set(EIGENKLEID_USE_SYSTEM_PCRE2 OFF CACHE BOOL "" FORCE)
+# Usually the downloaded PCRE2 is a part of the library, so the package does not need an installed one.
+option(KREIDE_SYSTEM_PCRE2 "Link the installed PCRE2" OFF)
+set(EIGENKLEID_USE_SYSTEM_PCRE2 ${KREIDE_SYSTEM_PCRE2} CACHE BOOL "" FORCE)
 
 # MAT-files of version 7.3 need HDF5. The static library becomes a part of the program.
 set(HDF5_USE_STATIC_LIBRARIES ON)
@@ -37,6 +38,14 @@ list(JOIN PARTS "\n" PARTS)
 file(WRITE ${CMAKE_BINARY_DIR}/hdf5.txt "${PARTS}")
 
 add_subdirectory(${EIGENKLEID_DIR} eigenkleid)
+set(PCRE2)
+if(KREIDE_SYSTEM_PCRE2)
+  if(TARGET pcre2-8-static)
+    message(FATAL_ERROR "There is no installed PCRE2 10.43 or later")
+  endif()
+  set(PCRE2 ${EIGENKLEID_PCRE2_LIBRARY})
+endif()
+file(WRITE ${CMAKE_BINARY_DIR}/pcre2.txt "${PCRE2}")
 
 # CMake finds the shared files of libaec; with the static ones, the command-line program needs no installed library.
 get_target_property(LINKED Eigenkleid INTERFACE_LINK_LIBRARIES)

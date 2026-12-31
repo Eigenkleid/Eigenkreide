@@ -22,6 +22,9 @@ fn main() {
     config.define("EIGENKLEID_DIR", &dir).profile("Release").build_target("kreide_all");
     // "make fetch" fills this folder, for a build without a network.
     println!("cargo:rerun-if-env-changed=EIGENKREIDE_DOWNLOADS");
+    println!("cargo:rerun-if-env-changed=EIGENKREIDE_SYSTEM_PCRE2");
+    let installed = env::var_os("EIGENKREIDE_SYSTEM_PCRE2").is_some_and(|v| !v.is_empty());
+    config.define("KREIDE_SYSTEM_PCRE2", if installed { "ON" } else { "OFF" });
     let given = env::var_os("EIGENKREIDE_DOWNLOADS").filter(|d| !d.is_empty()).map(PathBuf::from);
     // CMake keeps these values, so each build gives both.
     config.define("FETCHCONTENT_FULLY_DISCONNECTED", if given.is_some() { "ON" } else { "OFF" });
@@ -44,6 +47,11 @@ fn main() {
         if out.join(format!("eigenkleid/lib{lib}.a")).exists() {
             println!("cargo:rustc-link-lib=static={lib}");
         }
+    }
+    let pcre2 = fs::read_to_string(out.join("pcre2.txt")).unwrap();
+    if let Some(folder) = Path::new(&pcre2).parent() {
+        println!("cargo:rustc-link-search=native={}", folder.display());
+        println!("cargo:rustc-link-lib=dylib=pcre2-8");
     }
     if hdf5 {
         for file in parts.lines().map(Path::new) {
