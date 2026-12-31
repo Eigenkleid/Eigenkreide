@@ -72,7 +72,6 @@ help: ## Show this text
 	@echo "  MAINTAINER=...    maintainer of the .deb package, for example: Name <address>"
 	@echo
 	@echo "The file local.mk can have the settings, for example: SIGN = Developer ID Application: ..."
-	@echo "README.md tells how to make a macOS package for other persons."
 
 sources:
 ifeq ($(EIGENKLEID_DIR),)
@@ -163,13 +162,13 @@ endif
 
 notarize: ## Make a macOS package that opens on other Macs; needs SIGN and NOTARY_PROFILE
 	@test "$(SYSTEM)" = Darwin || { echo "Only for macOS"; exit 1; }
-	@test "$(SIGN)" != - && test -n "$(NOTARY_PROFILE)" || { echo "Set SIGN and NOTARY_PROFILE; README.md tells how."; exit 1; }
+	@test "$(SIGN)" != - && test -n "$(NOTARY_PROFILE)" || { echo "Set SIGN to a certificate \"Developer ID Application\" and NOTARY_PROFILE to a profile of: xcrun notarytool store-credentials"; exit 1; }
 	@test -z "$(EIGENKLEID_DIR)" || { echo "A notarized package needs the pinned Eigenkleid, without EIGENKLEID_DIR."; exit 1; }
 	@changes=$$(git status --porcelain --ignore-submodules=none) || exit 1; test -z "$$changes" || \
 	  { echo "Commit or remove these changes first:"; echo "$$changes"; exit 1; }
 	@tags=$$(git ls-remote --tags origin "refs/tags/$(VERSION)" "refs/tags/$(VERSION)^{}") || exit 1; \
 	  echo "$$tags" | grep -q "^$$(git rev-parse HEAD)" || \
-	  { echo "This commit does not have the tag $(VERSION) at origin; README.md tells how to make a version."; exit 1; }
+	  { echo "This commit does not have the tag $(VERSION) at origin: git tag -a $(VERSION), then git push origin $(VERSION)"; exit 1; }
 	$(MAKE) package
 	packaging/notarize.sh "$(NOTARY_PROFILE)" $(PACKAGE)
 

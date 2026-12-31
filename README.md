@@ -34,7 +34,7 @@ The application has a signature of this computer only ("ad hoc"), so it needs no
 different program, and asks again for permissions such as the microphone or the folder "Documents".
 
 **As a package.** `make package` makes a `.deb`, an `.rpm` and a `.tar.gz` on Linux, for the distribution of the build
-computer, and a `.dmg` on macOS. "Packages for other persons" has the details.
+computer, and a `.dmg` on macOS.
 
 **With Homebrew.** The formula compiles both programs, on macOS and Linux:
 
@@ -262,86 +262,6 @@ claude mcp add eigenkreide -- "$PWD/target/release/eigenkreide" mcp
 The commands are visible in the pane "Commands" with the mark `% MCP`. The client can run any code with your
 permissions. The connection is a socket in `~/.eigenkleid/eigenkreide`, which only your user can open; with `--no-mcp` it
 takes no commands.
-
-## Packages for other persons
-
-`make package` on macOS gives a `.dmg` for the type of processor and the version of macOS of the build computer, or later
-versions. Without `SIGN`, it has no signature of a developer, and macOS stops the first start. The receiver then opens
-System Settings, "Privacy & Security", and selects "Open Anyway" for Eigenkreide. Do this only for a file from a person that
-you know.
-
-A package that opens without this step needs a signature and a check by Apple ("notarization"). Do these steps one time:
-
-1. Become a member of the Apple Developer Program.
-2. Make a certificate of the type "Developer ID Application": in Xcode, Settings, Accounts, "Manage Certificates", or on
-   the developer website. A certificate "Apple Development" is only for your own devices.
-3. Make an app-specific password for your Apple account at account.apple.com.
-4. Keep it in the keychain with a name, here `eigenkreide`. The command asks for the password:
-
-```bash
-xcrun notarytool store-credentials eigenkreide --apple-id "<Apple account>" --team-id "<team>"
-```
-
-`security find-identity -p codesigning -v` shows the name of the certificate. Write both names into the file `local.mk`,
-which git ignores, without quotation marks:
-
-```make
-SIGN = Developer ID Application: <name> (<team>)
-NOTARY_PROFILE = eigenkreide
-```
-
-Then, for each package:
-
-```bash
-make notarize
-```
-
-The commit needs a tag with the version number, which is also at `origin`. For a new version, change `version` in
-`Cargo.toml`, run `make check`, which also changes `Cargo.lock`, and commit both files. Then, for example for 0.3.0:
-
-```bash
-git tag -a 0.3.0 -m "Eigenkreide 0.3.0"
-```
-
-```bash
-git push origin main 0.3.0
-```
-
-`make notarize` stops without this tag. It also stops when the folder has changes without a commit, also in
-`vendor/Eigenkleid`, or files that git does not know. It builds and signs the package, sends it to Apple, waits for the
-answer, attaches it to the `.dmg` and does the check of macOS. `make package` only signs, and `make package SIGN=-` does
-not use the certificate.
-
-The program has the hardened runtime with two exceptions, in `packaging/entitlements.plist`: it can load MEX files
-without a signature of the same developer, and it can use the microphone.
-
-On Linux, `make package` makes the `.deb` and the `.rpm` with two cargo subcommands, on each distribution. It does not
-install them. Without one of them, it tells the command and makes the other packages:
-
-```bash
-cargo install --locked cargo-deb cargo-generate-rpm
-```
-
-The programs go to `/usr/bin`, with the short names `ek` and `ekg`, and the other files to `/usr/share` and
-`/usr/lib/eigenkleid`. In the `.rpm`, the short names are small scripts, because its tool cannot make links. The packages need the libraries that the program links
-or opens, in the versions of the build computer or later. For a package that installs on an older distribution, build it
-on that distribution. `MAINTAINER`, also in `local.mk`, sets this field of the `.deb`.
-
-`lintian` and `rpmlint` still report some points: the packages have no changelog and no web address. The message
-"embedded-library zlib" probably comes from parts that read the same format, such as miniz; the program uses the shared zlib.
-
-In `eigenkreide`, `matlabroot` gives the folder `eigenkleid-root`, which the build makes in `target/release` and a package contains. Its
-folder `toolbox`, with a file for each function of the library, exists only in the interpreter. These files have no text,
-so a click on the place of an error in such a function shows a note.
-
-The window of the disk image has its picture from `packaging/background.svg`; `packaging/window.py` has its size and the
-places of the icons.
-
-The icon of the program, the packages and the disk image comes from `packaging/icon.svg`. After a change of it, `make icon`
-on macOS makes `packaging/icon.png`, which the build uses.
-
-The `mex` command of a package needs a compiler, and the folder with the MEX headers in `EIGENKLEID_MEX_INCLUDE`: the
-package does not have them.
 
 ## License
 
