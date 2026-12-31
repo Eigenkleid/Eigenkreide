@@ -3,7 +3,7 @@ class Eigenkreide < Formula
   desc "Numerical computing with matrices, at a prompt (ek) and with graphics (ekg)"
   homepage "https://github.com/Eigenkleid/Eigenkreide"
   license "MPL-2.0"
-  head "ssh://git@github.com/Eigenkleid/Eigenkreide.git", branch: "main"
+  head "https://github.com/Eigenkleid/Eigenkreide.git", branch: "main"
 
   depends_on "cmake" => :build
   # The static library becomes a part of the programs, which read MAT-files of version 7.3 with it.

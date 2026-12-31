@@ -4,7 +4,7 @@
 release.py --pins           writes them into the formula again
 release.py <tag> <tag of Eigenkleid>
                             writes the version into the formula, does the checks of Homebrew and installs it;
-                            both repositories must be public and have their tags"""
+                            both repositories must have their tags"""
 
 import hashlib, pathlib, re, shutil, subprocess, sys, urllib.request
 
@@ -82,8 +82,8 @@ def reason(point):
     for part, why in {
         "notable enough": "homebrew-core wants 225 stars, 90 forks or 90 watchers when an author submits, or 75, 30 or 30",
         "too new": "homebrew-core wants a repository that is 30 days old",
-        "is not reachable": "the repository is not public",
-        "not a valid Git URL": "the repository is not public",
+        "is not reachable": "Homebrew cannot open the address without a login",
+        "not a valid Git URL": "Homebrew cannot open the address without a login",
     }.items():
         if part in point:
             return why
@@ -111,7 +111,6 @@ def release(tag, library):
     url, source = address("Eigenkreide", tag), address("Eigenkleid", library)
     new = f'\n  stable do\n    url "{url}"\n    sha256 "{sha256(url)}"\n\n{resource("eigenkleid", source, sha256(source), "    ")}  end\n'
     text = re.sub(r"\n  stable do\n.*?\n  end\n", "", FORMULA.read_text(), flags=re.S)
-    text = text.replace("ssh://git@github.com/", "https://github.com/")
     FORMULA.write_text(re.sub(r'  head ".*\n', lambda m: m[0] + new, text, count=1))
 
     name, copy, failed = f"{TAP}/eigenkreide", tap / "Formula/eigenkreide.rb", []

@@ -36,19 +36,17 @@ different program, and asks again for permissions such as the microphone or the 
 **As a package.** `make package` makes a `.deb`, an `.rpm` and a `.tar.gz` on Linux, for the distribution of the build
 computer, and a `.dmg` on macOS. "Packages for other persons" has the details.
 
-**With Homebrew.** The formula compiles both programs, on macOS and Linux. While the repositories are private, the first command
-needs an SSH key with access to them:
+**With Homebrew.** The formula compiles both programs, on macOS and Linux:
 
 ```bash
-brew tap eigenkleid/eigenkreide git@github.com:Eigenkleid/Eigenkreide.git
+brew tap eigenkleid/eigenkreide https://github.com/Eigenkleid/Eigenkreide.git
 ```
 
 ```bash
 brew install --HEAD eigenkleid/eigenkreide/eigenkreide
 ```
 
-This gives plain programs without an application for `/Applications`; `make app` makes one. The section "Version for Homebrew"
-tells how to change the formula.
+This gives plain programs without an application for `/Applications`; `make app` makes one.
 
 ## Build
 
@@ -344,23 +342,6 @@ on macOS makes `packaging/icon.png`, which the build uses.
 
 The `mex` command of a package needs a compiler, and the folder with the MEX headers in `EIGENKLEID_MEX_INCLUDE`: the
 package does not have them.
-
-## Version for Homebrew
-
-The formula is [Formula/eigenkreide.rb](Formula/eigenkreide.rb), and Homebrew reads it from this repository. It permits no
-downloads during a build, so the formula names each source with its checksum. `make upgrade` writes these sources again, and
-`make check` compares them with those of Eigenkleid.
-
-A version needs public repositories with a tag in each of them. The tag of Eigenkleid must be on the commit that Eigenkreide
-uses. Then, with the tag of Eigenkreide checked out:
-
-```bash
-python3 packaging/homebrew/release.py <tag> <tag of Eigenkleid>
-```
-
-This writes the addresses and checksums into the formula, changes the address for SSH to the public one, does the checks of
-Homebrew, installs the version and tests it. It also tells which points of the audit are left, and why. Then commit the formula
-on `main`. `brew install` then needs no `--HEAD`.
 
 ## Upgrade from EigenRab2
 
