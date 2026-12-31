@@ -343,24 +343,6 @@ on macOS makes `packaging/icon.png`, which the build uses.
 The `mex` command of a package needs a compiler, and the folder with the MEX headers in `EIGENKLEID_MEX_INCLUDE`: the
 package does not have them.
 
-## Upgrade from EigenRab2
-
-Eigenkreide was called EigenRab2 before version 0.2.0, and Eigenkleid was called EigenLab2.
-
-- **Settings, history and workbenches:** close all windows of EigenRab2. The first start of `eigenkreide` or `eigenkleid`
-  asks, and then moves `~/.eigenlab` to `~/.eigenkleid`. Do not start the old program after that: it makes a new
-  `~/.eigenlab`. If both folders exist, only `~/.eigenkleid` is used. Your own folder `~/eigenlab` is still used, beside
-  `~/eigenkleid`.
-- **macOS:** the app has a new identifier, so macOS asks again for the microphone and for folders. Delete `EigenRab2.app`.
-  An application from the last days of December 2026 can have the name `EigenKreide.app`, with a large K. Delete it before
-  you copy the new one: most disks see both names as one file. The identifier is the same, so the settings stay.
-- **Linux:** install the new package by its file; it replaces the package `eigenrab`. After `make install`, delete the
-  files with the name `eigenrab` in `PREFIX`.
-- **MCP:** register the program again with the command in this file, and remove the entry `eigenrab`.
-- **Variables of the environment** with `EIGENLAB_` now start with `EIGENKLEID_`. The start warns about old ones in the
-  terminal.
-- **Programs:** error identifiers start with `Eigenkleid:` and not with `EigenLab:`.
-
 ## License
 
 Copyright (C) 2026 Michael Tesch. The source code of Eigenkreide has the [Mozilla Public License 2.0](LICENSE), as Eigenkleid
