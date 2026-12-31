@@ -6,7 +6,7 @@ The cargo subcommands cargo-deb and cargo-generate-rpm write the packages; a mis
 
 import json, os, pathlib, shutil, struct, subprocess, sys
 
-SUMMARY = "Graphical user interface for EigenKleid"
+SUMMARY = "Program with graphics and command-line program of EigenKleid"
 LICENSE = "MPL-2.0"
 # The name of the package before 0.2.0.
 OLD = "eigenrab"
@@ -90,19 +90,27 @@ def main(source, version, machine, out):
     source, out = pathlib.Path(source).resolve(), pathlib.Path(out).resolve()
     work = out / f"eigenkreide-{version}-linux"
     shutil.rmtree(work, ignore_errors=True)
-    shutil.copytree(source, work / "usr", ignore=shutil.ignore_patterns("README.md"))
-    program = work / "usr/bin/eigenkreide"
-    if sys.platform == "linux":
-        subprocess.run(["strip", program], check=True)
-    needed = libraries(program.read_bytes())
+    shutil.copytree(source, work / "usr", symlinks=True, ignore=shutil.ignore_patterns("README.md", "LICENSE"))
+    links = {f.name: os.readlink(f) for f in sorted((work / "usr/bin").iterdir()) if f.is_symlink()}
+    needed = {}
+    for program in (f for f in (work / "usr/bin").iterdir() if f.name not in links):
+        if sys.platform == "linux":
+            subprocess.run(["strip", program], check=True)
+        for name, versions in libraries(program.read_bytes()).items():
+            needed[name] = sorted({*needed.get(name, []), *versions})
+    # The tool for the .rpm cannot make links, so there the short names are scripts.
+    (work / "short").mkdir()
+    for name, target in links.items():
+        (work / "short" / name).write_text(f'#!/bin/sh\nexec /usr/bin/{target} "$@"\n')
     maintainer = os.environ.get("MAINTAINER") or "EigenKreide <unknown@localhost>"
     (work / "copyright.txt").write_text(
         f"EigenKreide\n\nLicense: {LICENSE}\n\nThe text and the license notices of the parts from other authors are in\n"
         "/usr/share/doc/eigenkreide/THIRD-PARTY-NOTICES.txt.\n"
     )
-    files = sorted(f.relative_to(work) for f in (work / "usr").rglob("*") if f.is_file())
+    files = sorted(f.relative_to(work) for f in (work / "usr").rglob("*") if f.is_file() and not f.is_symlink())
     # The tool cannot name folders in an .rpm, so a script removes those of this package, the deepest first.
     own = [f"/{f.relative_to(work)}" for f in sorted((work / "usr/share").glob("**/eigenkreide/**/"), reverse=True)]
+    own.append("/usr/lib/eigenkleid")
     text = lambda f: f.parts[1:3] in (("share", "doc"), ("share", "man"))
     mode = lambda f: "755" if f.parts[1] == "bin" else "644"
     parts = {
@@ -112,7 +120,8 @@ def main(source, version, machine, out):
             "maintainer": maintainer,
             "copyright": "the authors of EigenKreide",
             "license-file": ["copyright.txt", "0"],
-            "extended-description": "A window for programs in the language of EigenKleid: prompt, editor, variables and figures.",
+            "extended-description": "A window for programs in the language of EigenKleid (eigenkreide or ekg): prompt, "
+            "editor, variables and figures. The program eigenkleid or ek runs them in a terminal.",
             "section": "math",
             "priority": "optional",
             "depends": debian(needed),
@@ -120,7 +129,8 @@ def main(source, version, machine, out):
             "conflicts": f"{OLD} (<< 0.2.0)",
             "provides": OLD,
             "recommends": "mesa-vulkan-drivers | vulkan-icd, xdg-desktop-portal | zenity",
-            "assets": [[str(f), str(f), mode(f)] for f in files],
+            "assets": [[str(f), str(f), mode(f)] for f in files]
+            + [{"dest": f"usr/bin/{name}", "link_name": target} for name, target in links.items()],
         },
         "package.metadata.generate-rpm": {
             "license": LICENSE,
@@ -132,7 +142,8 @@ def main(source, version, machine, out):
             "recommends": {"mesa-vulkan-drivers": "*", "xdg-desktop-portal": "*"},
             "assets": [
                 {"source": str(f), "dest": f"/{f}", "mode": mode(f), "doc": text(f)} for f in files
-            ],
+            ]
+            + [{"source": f"short/{name}", "dest": f"/usr/bin/{name}", "mode": "755"} for name in links],
             "post_uninstall_script": f'if [ "$1" = 0 ]; then\n  rmdir {" ".join(own)} 2>/dev/null || :\nfi\n',
         },
     }

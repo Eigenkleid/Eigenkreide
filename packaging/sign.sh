@@ -9,13 +9,19 @@ if [ "$identity" = - ]; then
 else
   set -- --options runtime --timestamp
 fi
+rights=$(dirname "$0")/entitlements.plist
 find "$app/Contents" -depth -type f ! -path "*/_CodeSignature/*" | while IFS= read -r f; do
   if [ "$f" != "$app/Contents/MacOS/eigenkreide" ] && file -b "$f" | grep -q Mach-O; then
-    codesign --force --sign "$identity" "$@" "$f"
+    # A program loads MEX files, so it needs the same rights as the application.
+    if [ "$identity" != - ] && file -b "$f" | grep -q executable; then
+      codesign --force --sign "$identity" "$@" --entitlements "$rights" "$f"
+    else
+      codesign --force --sign "$identity" "$@" "$f"
+    fi
   fi
 done
 if [ "$identity" != - ]; then
-  set -- "$@" --entitlements "$(dirname "$0")/entitlements.plist"
+  set -- "$@" --entitlements "$rights"
 fi
 codesign --force --sign "$identity" "$@" "$app"
 codesign --verify --strict --verbose=2 "$app"

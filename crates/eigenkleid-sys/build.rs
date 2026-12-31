@@ -10,23 +10,28 @@ fn main() {
         .filter(|d| d.join("CMakeLists.txt").exists())
         .unwrap_or_else(|| panic!("no EigenKleid sources in {}; run: git submodule update --init", dir.display()));
     println!("cargo:rerun-if-env-changed=EIGENKLEID_DIR");
-    for p in
-        ["shim"].map(|p| here.join(p)).into_iter().chain(["EigenKleid", "src", "CMakeLists.txt"].map(|p| dir.join(p)))
+    for p in ["shim"]
+        .map(|p| here.join(p))
+        .into_iter()
+        .chain(["EigenKleid", "src", "cli", "CMakeLists.txt"].map(|p| dir.join(p)))
     {
         println!("cargo:rerun-if-changed={}", p.display());
     }
     forget_other_compiler(&PathBuf::from(env::var("OUT_DIR").unwrap()).join("build"));
-    let out = cmake::Config::new("shim")
-        .define("EIGENKLEID_DIR", &dir)
-        .profile("Release")
-        .build_target("kreideshim")
-        .build()
-        .join("build");
-    root();
+    let mut config = cmake::Config::new("shim");
+    config.define("EIGENKLEID_DIR", &dir).profile("Release").build_target("kreide_all");
+    // "make fetch" fills this folder, for a build without a network.
+    println!("cargo:rerun-if-env-changed=EIGENKREIDE_DOWNLOADS");
+    let given = env::var_os("EIGENKREIDE_DOWNLOADS").filter(|d| !d.is_empty()).map(PathBuf::from);
+    // CMake keeps these values, so each build gives both.
+    config.define("FETCHCONTENT_FULLY_DISCONNECTED", if given.is_some() { "ON" } else { "OFF" });
+    let downloads = given.unwrap_or_else(|| PathBuf::from(env::var("OUT_DIR").unwrap()).join("build/_deps"));
+    let out = config.define("FETCHCONTENT_BASE_DIR", &downloads).build().join("build");
+    programs(&out);
     let parts = fs::read_to_string(out.join("hdf5.txt")).unwrap();
     let hdf5 = !parts.is_empty();
     println!("cargo:rustc-env=EIGENKLEID_HDF5={}", if hdf5 { "yes" } else { "" });
-    notices(&dir, &out.join("_deps/eigen-src"), hdf5.then(|| here.join("notices/hdf5.txt")));
+    notices(&dir, &downloads, hdf5.then(|| here.join("notices/hdf5.txt")));
     println!("cargo:rustc-link-search=native={}", out.display());
     println!("cargo:rustc-link-search=native={}", out.join("eigenkleid").display());
     // MEX files take the C functions of this library from the program, so all of it must be linked.
@@ -86,16 +91,20 @@ fn forget_other_compiler(build: &Path) {
     }
 }
 
-/// Makes the empty folder for matlabroot next to the programs; its folder toolbox is only in the interpreter.
-fn root() {
+/// Copies the command-line program to the folder of the programs, and makes the empty folder for matlabroot there.
+fn programs(cmake: &Path) {
     // OUT_DIR is in <profile>/build.
     let out = PathBuf::from(env::var("OUT_DIR").unwrap());
     let build = out.ancestors().find(|p| p.ends_with("build")).unwrap();
     fs::create_dir_all(build.with_file_name("eigenkleid-root")).unwrap();
+    // A new file, because macOS keeps the signature of the old one; the rename also works while the old one runs.
+    let new = build.with_file_name("eigenkleid.new");
+    fs::copy(cmake.join("eigenkleid/eigenkleid"), &new).unwrap();
+    fs::rename(new, build.with_file_name("eigenkleid")).unwrap();
 }
 
 /// Writes the version of EigenKleid and the notices of the parts from other authors.
-fn notices(dir: &Path, eigen: &Path, hdf5: Option<PathBuf>) {
+fn notices(dir: &Path, downloads: &Path, hdf5: Option<PathBuf>) {
     let cmake = fs::read_to_string(dir.join("CMakeLists.txt")).unwrap();
     let after = |key: &str, end: char| {
         let rest = cmake.split_once(key).map_or("", |(_, r)| r);
@@ -126,14 +135,17 @@ fn notices(dir: &Path, eigen: &Path, hdf5: Option<PathBuf>) {
          Some files have the Apache License 2.0 or the BSD license of Intel.\n\n"
     );
     for name in ["COPYING.MPL2", "COPYING.BSD"] {
-        println!("cargo:rerun-if-changed={}", eigen.join(name).display());
-        text += &fs::read_to_string(eigen.join(name)).unwrap_or_default();
+        let file = downloads.join("eigen-src").join(name);
+        println!("cargo:rerun-if-changed={}", file.display());
+        text += &fs::read_to_string(file).unwrap_or_default();
         text += "\n";
     }
     // The first part of the file is about EigenKleid itself.
     let notice = fs::read_to_string(dir.join("NOTICE")).unwrap();
     let (_, others) = notice.split_once(&format!("\n{line}\n")).expect("NOTICE has no line between its parts");
     text += &format!("{line}\n{others}");
+    let isocline = fs::read_to_string(downloads.join("isocline-src/LICENSE")).expect("isocline has no file LICENSE");
+    text += &format!("\n{line}\nisocline\nhttps://github.com/daanx/isocline, in the program eigenkleid\n\n{isocline}");
     if let Some(file) = hdf5 {
         println!("cargo:rerun-if-changed={}", file.display());
         text += &format!("\n{line}\n{}", fs::read_to_string(file).unwrap());

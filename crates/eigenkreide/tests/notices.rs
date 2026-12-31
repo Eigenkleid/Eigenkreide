@@ -44,6 +44,7 @@ fn the_text_has_all_parts() {
         "David Reid",
         "Sean Barrett",
         "Martin Hensel",
+        "Daan Leijen",
         "Khan Academy",
         "The Rust Project Contributors",
         "The Chromium Authors",

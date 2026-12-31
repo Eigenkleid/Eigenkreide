@@ -3,10 +3,68 @@
 A graphical user interface for [EigenKleid](https://github.com/Eigenkleid/Eigenkleid), written in Rust with egui. The design is in
 [docs/design.md](docs/design.md).
 
+One build and one installation give two programs:
+
+| Command | Program |
+|---|---|
+| `ekg`, or `eigenkreide` | the program with graphics |
+| `ek`, or `eigenkleid` | the command-line program of EigenKleid, for example `ek -e "disp(1+1)"` or `ek file.m` |
+
+Both come from the same commit of EigenKleid, and use the same settings and history in `~/.eigenkleid`.
+
+## Install from source
+
+There are no finished programs to download. Each way compiles both programs, which takes some minutes.
+
+**With make.** The next section tells what a build needs. This installs into `~/.local`, or into the folder of `PREFIX`:
+
+```bash
+git clone --recurse-submodules https://github.com/Eigenkleid/Eigenkreide.git
+```
+
+```bash
+make -C Eigenkreide install
+```
+
+The commands are in `~/.local/bin`, which must be in your `PATH`. `make install` does not replace a different program with the
+name `ek` or `ekg`. On macOS, `make app` makes an application with its icon, `target/dist/EigenKreide.app`, which you can move
+to `/Applications`. The command `ek` is in the application, in `Contents/Resources/bin`.
+
+The application has a signature of this computer only ("ad hoc"), so it needs no certificate. macOS sees each new build as a
+different program, and asks again for permissions such as the microphone or the folder "Documents".
+
+**As a package.** `make package` makes a `.deb`, an `.rpm` and a `.tar.gz` on Linux, for the distribution of the build
+computer, and a `.dmg` on macOS. "Packages for other persons" has the details.
+
+**With Homebrew.** The formula [eigenkreide.rb](packaging/homebrew/eigenkreide.rb) compiles the programs on macOS and Linux. It
+is not in a tap yet. To use it from a clone, make a tap of your own and copy the formula into it:
+
+```bash
+brew tap-new --no-git local/eigenkreide
+```
+
+```bash
+cp packaging/homebrew/eigenkreide.rb "$(brew --repository local/eigenkreide)/Formula/"
+```
+
+```bash
+brew trust local/eigenkreide
+```
+
+```bash
+brew install --HEAD local/eigenkreide/eigenkreide
+```
+
+`brew info eigenkreide` then shows where the application is, and how to show it in `/Applications`.
+
+## Build
+
 | Command | Function |
 |---|---|
 | `make help` | show all targets |
 | `make run` | build and start |
+| `make install` | install both programs and their short names |
+| `make app` | an application for this Mac, without a certificate |
 | `make upgrade` | move the pin to the newest EigenKleid and build |
 | `make check` | format check, clippy and tests |
 | `make package` | a `.dmg` on macOS, or a `.tar.gz`, a `.deb` and an `.rpm` on Linux, in `target/dist` |
@@ -16,6 +74,9 @@ A graphical user interface for [EigenKleid](https://github.com/Eigenkleid/Eigenk
 The build needs Rust 1.95 or later, CMake and a C++17 compiler. The first build compiles EigenKleid and takes some minutes.
 To read MAT-files of version 7.3, it also needs the static library of HDF5 (on macOS: `brew install hdf5`). The program
 contains the library then, so other computers do not need it. Without it, the build gives a warning.
+
+The first build downloads the crates and the sources of Eigen, PCRE2, miniaudio, stb, miniz and isocline. `make fetch`
+downloads all of them, and then `make build OFFLINE=1` needs no network.
 
 On Linux, the program loads these libraries when it starts: a Vulkan driver, `libxkbcommon`, `libwayland-client` for
 Wayland, and `libxkbcommon-x11`, `libX11`, `libX11-xcb`, `libXcursor` and `libXi` for X11. File dialogs need the XDG desktop
@@ -270,14 +331,15 @@ install them. Without one of them, it tells the command and makes the other pack
 cargo install --locked cargo-deb cargo-generate-rpm
 ```
 
-The program goes to `/usr/bin`, and its other files to `/usr/share`. The packages need the libraries that the program links
+The programs go to `/usr/bin`, with the short names `ek` and `ekg`, and the other files to `/usr/share` and
+`/usr/lib/eigenkleid`. In the `.rpm`, the short names are small scripts, because its tool cannot make links. The packages need the libraries that the program links
 or opens, in the versions of the build computer or later. For a package that installs on an older distribution, build it
 on that distribution. `MAINTAINER`, also in `local.mk`, sets this field of the `.deb`.
 
 `lintian` and `rpmlint` still report some points: the packages have no changelog and no web address. The message
 "embedded-library zlib" probably comes from parts that read the same format, such as miniz; the program uses the shared zlib.
 
-`matlabroot` gives the folder `eigenkleid-root`, which the build makes in `target/release` and a package contains. Its
+In `eigenkreide`, `matlabroot` gives the folder `eigenkleid-root`, which the build makes in `target/release` and a package contains. Its
 folder `toolbox`, with a file for each function of the library, exists only in the interpreter. These files have no text,
 so a click on the place of an error in such a function shows a note.
 

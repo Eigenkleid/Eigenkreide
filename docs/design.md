@@ -220,7 +220,15 @@ the keyboard, or had it before the click on the menu. "Quit" closes the main win
 
 **Notices.** The build script of `eigenkreide` reads `cargo metadata` for the target and collects the license files of all
 linked crates; equal texts are there one time. `notices/more.txt` has the parts that no crate file names, for example the
-Rust library and mhchem. `eigenkleid-sys` adds Eigen and the NOTICE file of EigenKleid without its first part.
+Rust library and mhchem. `eigenkleid-sys` adds Eigen, isocline and the NOTICE file of EigenKleid without its first part.
+
+**Two programs.** The user decided that one installation gives `ek` and `ekg`, and that no command-line mode is written in Rust.
+The CMake build of `eigenkleid-sys` therefore has the target `eigenkleid-cli` too; it links the library that the shim uses, so
+the library is compiled one time. The build script copies the program to the folder of `eigenkreide`. In the application of
+macOS it is in `Contents/Resources/bin`: it looks for `../lib/eigenkleid`, and a folder for code cannot have text files.
+
+**Homebrew.** A formula, not a cask: the user wants to give only sources. Homebrew permits the network only in `fetch`, so
+`make fetch` does all downloads, and `OFFLINE=1` tells Cargo and CMake (`FETCHCONTENT_FULLY_DISCONNECTED`) to use them.
 
 **Menu Window.** Each process writes its name and folder to `<process>.name` beside its socket. The others read it every two
 seconds. A choice sends "show" to the socket, and the target activates itself, because one program cannot raise the window of

@@ -3,9 +3,11 @@ cmake_minimum_required(VERSION 3.16)
 project(kreideshim CXX)
 
 set(EIGENKLEID_BUILD_LIBRARY ON CACHE BOOL "")
-foreach(O CLI TESTS BENCH)
+foreach(O TESTS BENCH)
   set(EIGENKLEID_BUILD_${O} OFF CACHE BOOL "")
 endforeach()
+# The command-line program links the same library.
+set(EIGENKLEID_BUILD_CLI ON CACHE BOOL "" FORCE)
 # The downloaded PCRE2 is a part of the library, so the package does not need an installed one.
 set(EIGENKLEID_USE_SYSTEM_PCRE2 OFF CACHE BOOL "" FORCE)
 
@@ -36,8 +38,24 @@ file(WRITE ${CMAKE_BINARY_DIR}/hdf5.txt "${PARTS}")
 
 add_subdirectory(${EIGENKLEID_DIR} eigenkleid)
 
+# CMake finds the shared files of libaec; with the static ones, the command-line program needs no installed library.
+get_target_property(LINKED EigenKleid INTERFACE_LINK_LIBRARIES)
+foreach(PART sz aec)
+  if(PART_${PART} AND PART_hdf5)
+    string(REGEX REPLACE "[^;<>:]*/lib${PART}[.](dylib|so)[^;<>]*" "${PART_${PART}}" LINKED "${LINKED}")
+    if(TARGET libaec::${PART})
+      get_target_property(KINDS libaec::${PART} IMPORTED_CONFIGURATIONS)
+      foreach(KIND ${KINDS})
+        set_target_properties(libaec::${PART} PROPERTIES IMPORTED_LOCATION_${KIND} ${PART_${PART}})
+      endforeach()
+    endif()
+  endif()
+endforeach()
+set_target_properties(EigenKleid PROPERTIES INTERFACE_LINK_LIBRARIES "${LINKED}")
+
 # The lists of small blocks replace operator new; as object files, the linker keeps them.
 add_library(kreideshim STATIC shim.cpp $<TARGET_OBJECTS:eigenkleid_small_blocks>)
 target_compile_features(kreideshim PRIVATE cxx_std_17)
 target_compile_options(kreideshim PRIVATE -Wall -Wextra)
 target_link_libraries(kreideshim PRIVATE EigenKleid::eigenkleid)
+add_custom_target(kreide_all DEPENDS kreideshim eigenkleid-cli)
