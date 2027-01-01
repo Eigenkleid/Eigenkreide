@@ -43,7 +43,7 @@ brew tap eigenkleid/eigenkreide https://github.com/Eigenkleid/Eigenkreide.git
 ```
 
 ```bash
-brew install --HEAD eigenkleid/eigenkreide/eigenkreide
+brew install eigenkleid/eigenkreide/eigenkreide
 ```
 
 This gives plain programs without an application for `/Applications`; `make app` makes one.

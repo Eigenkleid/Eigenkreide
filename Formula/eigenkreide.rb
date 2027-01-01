@@ -5,6 +5,16 @@ class Eigenkreide < Formula
   license "MPL-2.0"
   head "https://github.com/Eigenkleid/Eigenkreide.git", branch: "main"
 
+  stable do
+    url "https://github.com/Eigenkleid/Eigenkreide/archive/refs/tags/v0.2.0.tar.gz"
+    sha256 "47deaf44c27596d043df7fa0cca0db300971df018481596585c60b92a9cc3b3e"
+
+    resource "eigenkleid" do
+      url "https://github.com/Eigenkleid/Eigenkleid/archive/refs/tags/v0.2.0.tar.gz"
+      sha256 "98f92bc2dda8b45a8dc2a026c8f0eafb8d5a7509da4a7e000cfba63fca50cc7a"
+    end
+  end
+
   depends_on "cmake" => :build
   # The static library becomes a part of the programs, which read MAT-files of version 7.3 with it.
   depends_on "hdf5" => :build
