@@ -3,6 +3,15 @@
 A graphical user interface for [Eigenkleid](https://github.com/Eigenkleid/Eigenkleid), written in Rust with egui. The design is in
 [docs/design.md](docs/design.md).
 
+| | |
+|---|---|
+| [![A spin on the Bloch sphere](docs/images/bloch.png)](docs/images/bloch.png) | [![A complex function in color](docs/images/phase.png)](docs/images/phase.png) |
+| **The path of a spin** in a rotating field, with its program in the editor: [bloch.m](docs/examples/bloch.m) | **A complex function in color**, with its zeros, poles and a formula in LaTeX: [phase.m](docs/examples/phase.m) |
+| [![Light behind two slits](docs/images/slits.png)](docs/images/slits.png) | [![A particle in a double well](docs/images/well.png)](docs/images/well.png) |
+| **Light behind two slits**, a program with its own sliders: [slits.m](docs/examples/slits.m) | **A particle goes through a barrier**, with its variables and a table: [well.m](docs/examples/well.m) |
+
+To try one of them: `ekg docs/examples`, and then its name at the prompt, for example `slits`.
+
 One build and one installation give two programs:
 
 | Command | Program |
