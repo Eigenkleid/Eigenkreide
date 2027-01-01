@@ -203,7 +203,11 @@ bands of `contourf` with the same straight borders.
 
 **Faces.** A face of a patch can have any shape. `Polygon.h` of Eigenkleid cuts those that are not convex into triangles.
 NaN separates the parts of a face, and points inside of an even number of parts are outside, so a part in a part is a hole.
-One face with NaN as its last corner is an open line.
+One face with NaN as its last corner is an open line. The time grows with the square of the number of corners; 5,000 need
+about 0.2 seconds.
+
+**Areas.** Each series of `area` keeps its own values, and the limits from Eigenkleid have their sums. `kreide-engine`
+puts a series on the earlier ones of the same axes. A face is opaque and its border black, as in Octave.
 
 **Mathematics in labels.** [RaTeX][ratex] (MIT) makes a picture for the window and outlines for files, for texts with
 the `latex` interpreter. A text that it cannot read is shown as it is. The `tex` interpreter is a small converter for

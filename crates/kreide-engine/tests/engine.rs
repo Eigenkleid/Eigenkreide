@@ -704,6 +704,32 @@ fn pictures_have_the_limits_and_ticks_of_the_program() {
 }
 
 #[test]
+fn areas_lie_on_each_other() {
+    let mut r = Run::new();
+    r.eval(
+        "subplot(1, 4, 1); a = area(1:3, [3 1 2; 1 2 1]'); set(a(1), 'FaceColor', 'r', 'FaceAlpha', 0.5, 'EdgeColor', 'none'); \
+         subplot(1, 4, 2); area(0:2, [1 -1 3], -1); subplot(1, 4, 3); area([0 2], [1 -1]); \
+         subplot(1, 4, 4); area(1:5, [1 2 NaN 4 5; 1 1 1 1 1]');",
+    );
+    assert_eq!(r.errors, "");
+    let area = |k: usize, n: usize| match &r.figures[0].axes[k].items[n].shape {
+        Shape::Area { parts, alpha, edge } => (parts.clone(), *alpha, *edge),
+        s => panic!("{s:?}"),
+    };
+    let first = |k: usize| r.figures[0].axes[k].items[0].color;
+    assert_eq!((area(0, 0).1, area(0, 0).2, first(0)), (0.5, None, [255, 0, 0]));
+    assert_eq!((area(0, 1).1, area(0, 1).2), (1.0, Some([0; 3])));
+    assert_eq!(area(0, 0).0, [[[1.0, 0.0, 3.0], [2.0, 0.0, 1.0], [3.0, 0.0, 2.0]]]);
+    assert_eq!(area(0, 1).0, [[[1.0, 3.0, 4.0], [2.0, 1.0, 3.0], [3.0, 2.0, 3.0]]]);
+    assert_eq!(outline(&area(0, 1).0[0]).len(), 7);
+    assert_eq!(area(1, 0).0[0][0], [0.0, -1.0, 0.0]);
+    assert_eq!(area(2, 0).0, [[[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [2.0, 0.0, -1.0]]]);
+    for n in 0..2 {
+        assert_eq!(area(3, n).0.iter().map(Vec::len).collect::<Vec<_>>(), [2, 2], "a gap at NaN");
+    }
+}
+
+#[test]
 fn two_sides_stacks_and_errors() {
     let mut r = Run::new();
     r.eval(

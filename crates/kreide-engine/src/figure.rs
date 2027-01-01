@@ -147,7 +147,12 @@ pub struct Item {
 pub enum Shape {
     Line(Points),
     Stem(Points),
-    Area(Points),
+    /// The parts of an area without gaps, with x, the lower and the upper y.
+    Area {
+        parts: Vec<Vec<[f64; 3]>>,
+        alpha: f32,
+        edge: Option<[u8; 3]>,
+    },
     Bars {
         points: Points,
         width: f64,
@@ -667,7 +672,7 @@ impl Snapshots {
         let alone = |p: &&Part| bars(p) && !p.object.is("BarLayout", "stacked");
         let groups: Vec<_> = all.iter().filter(alone).map(|p| (p.object.id(), (p.place, p.side))).collect();
         let rulers = a.rulers();
-        let mut tops = Vec::new();
+        let (mut tops, mut heights) = (Vec::new(), Vec::<((Placement, i32), Heights)>::new());
         for Part { object: c, kind, place, name, side } in all {
             let Some(mut item) = self.item(&c, &kind, old) else {
                 if kind != "text" && !out.missing.contains(&kind) {
@@ -679,6 +684,15 @@ impl Snapshots {
             item.right = rulers.is_some() && side == 2;
             if let Shape::Bars { points, base: Some(base), .. } = &mut item.shape {
                 stack(&mut tops, (place, side), points, base);
+            }
+            if let Shape::Area { parts, .. } = &mut item.shape {
+                let key = (place, side);
+                let at = heights.iter().position(|h| h.0 == key).unwrap_or(heights.len());
+                if at == heights.len() {
+                    heights.push((key, Heights::new()));
+                }
+                let tops = &mut heights[at].1;
+                *parts = self.points(&c, old).map_or(vec![], |p| layer(&p, c.number("BaseValue", 0.0), tops));
             }
             if out.log != [false; 2] && matches!(item.shape, Shape::Bars { .. }) {
                 out.missing.push(format!("{kind} with a logarithmic axis"));
@@ -722,7 +736,18 @@ impl Snapshots {
             "scatter" => Shape::Line(self.points(o, old)?),
             "stair" => Shape::Line(Arc::new(steps(&self.points(o, old)?))),
             "stem" => Shape::Stem(self.points(o, old)?),
-            "area" => Shape::Area(self.points(o, old)?),
+            "area" => {
+                let edge = o.color("EdgeColor").or((!o.is("EdgeColor", "none")).then_some([0; 3]));
+                Shape::Area {
+                    parts: vec![],
+                    alpha: if o.is("FaceColor", "none") {
+                        0.0
+                    } else {
+                        o.number("FaceAlpha", 1.0).clamp(0.0, 1.0) as f32
+                    },
+                    edge: edge.filter(|_| o.style() != LineStyle::None),
+                }
+            }
             "errorbar" => Shape::Errors {
                 points: self.points(o, old)?,
                 below: o.numbers("YNegativeDelta"),
@@ -766,7 +791,7 @@ impl Snapshots {
         Some(Item {
             id: o.id(),
             name: String::new(),
-            color: ["Color", "CData", "FaceColor"].iter().find_map(|p| o.color(p)).unwrap_or([0, 114, 189]),
+            color: ["FaceColor", "Color", "CData"].iter().find_map(|p| o.color(p)).unwrap_or([0, 114, 189]),
             style: if scatter { LineStyle::None } else { o.style() },
             width: o.number("LineWidth", 0.5) as f32,
             marker: o.marker(),
@@ -776,6 +801,44 @@ impl Snapshots {
             shape,
         })
     }
+}
+
+/// The upper sides of the areas below, at each x; the number counts the points with the same x.
+type Heights = HashMap<(u64, usize), f64>;
+
+/// An area on top of the earlier ones of the same place.
+fn layer(points: &[[f64; 2]], base: f64, tops: &mut Heights) -> Vec<Vec<[f64; 3]>> {
+    let mut same = HashMap::new();
+    let mut parts: Vec<Vec<[f64; 3]>> = vec![vec![]];
+    for [x, y] in points {
+        let count: &mut usize = same.entry(x.to_bits()).or_default();
+        let top = tops.entry((x.to_bits(), *count)).or_insert(base);
+        *count += 1;
+        let low = *top;
+        *top += y;
+        if ![*x, *top].iter().all(|v| v.is_finite()) {
+            parts.push(vec![]);
+            continue;
+        }
+        let Some(part) = parts.last_mut() else { continue };
+        if let Some([a, l, h]) = part.last().copied()
+            && (h - l) * y < 0.0
+        {
+            let t = (h - l) / (h - l - y);
+            let middle = l + t * (low - l);
+            part.push([a + t * (x - a), middle, middle]);
+        }
+        part.push([*x, low, *top]);
+    }
+    parts.retain(|p| p.len() > 1);
+    parts
+}
+
+/// The border of a part of an area.
+pub fn outline(part: &[[f64; 3]]) -> Vec<[f64; 2]> {
+    let upper = part.iter().map(|q| [q[0], q[2]]);
+    let lower = part.iter().rev().map(|q| [q[0], q[1]]);
+    upper.chain(lower).chain(part.first().map(|q| [q[0], q[2]])).collect()
 }
 
 type Tops = Vec<((Placement, i32), [HashMap<u64, f64>; 2])>;
@@ -809,20 +872,14 @@ fn moved(i: Item, place: &Placement, group: (usize, usize)) -> Vec<Item> {
             Item { shape: pairs(&mut p.iter().map(|q| [[q[0], 0.0], *q])), ..plain },
             Item { shape: line(p), style: LineStyle::None, ..i },
         ],
-        Shape::Area(p) => {
-            let mut all = Vec::new();
-            for w in p.windows(2) {
-                let ([ax, ay], [bx, by]) = (w[0], w[1]);
-                let quad = |a: [f64; 2], b: [f64; 2]| [[a[0], 0.0], a, b, [b[0], 0.0]];
-                if ay * by < 0.0 {
-                    let zero = [ax + (bx - ax) * ay / (ay - by), 0.0];
-                    all.extend([quad(w[0], zero), quad(zero, w[1])]);
-                } else {
-                    all.push(quad(w[0], w[1]));
-                }
-            }
-            let edge = Item { shape: line(p), ..plain };
-            vec![Item { shape: Shape::Faces { faces: faces(all), alpha: 0.6 }, marker: None, ..i }, edge]
+        Shape::Area { parts, alpha, edge } => {
+            let quad =
+                |w: &[[f64; 3]]| [[w[0][0], w[0][1]], [w[0][0], w[0][2]], [w[1][0], w[1][2]], [w[1][0], w[1][1]]];
+            let all = faces(parts.iter().flat_map(|p| p.windows(2)).map(quad).collect());
+            let face = Item { shape: Shape::Faces { faces: all, alpha: *alpha }, marker: None, ..i.clone() };
+            let borders = parts.iter().flat_map(|p| outline(p).into_iter().chain([[f64::NAN; 2]])).collect::<Vec<_>>();
+            let edge = edge.map(|color| Item { shape: line(&borders), color, ..plain });
+            [Some(face), edge].into_iter().flatten().collect()
         }
         Shape::Bars { points, width, horizontal, base } => {
             let group = if base.is_some() { (0, 1) } else { group };

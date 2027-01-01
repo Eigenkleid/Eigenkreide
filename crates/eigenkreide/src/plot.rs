@@ -8,8 +8,8 @@ use crate::{
 };
 use eframe::egui::{self, Align2, Color32, Rect, TextureId, Ui, Visuals, pos2, vec2};
 use egui_plot::{
-    AxisHints, Bar, BarChart, GridInput, GridMark, HLine, Line, MarkerShape, Plot, PlotPoint, PlotPoints, PlotUi,
-    Points, Polygon, VLine,
+    AxisHints, Bar, BarChart, FilledArea, GridInput, GridMark, HLine, Line, MarkerShape, Plot, PlotPoint, PlotPoints,
+    PlotUi, Points, Polygon, VLine,
 };
 use kreide_engine::{Axes, Change, Figure, Item, Label, LineStyle, Ruler, Shape};
 use std::{collections::HashMap, ops::RangeInclusive};
@@ -238,7 +238,7 @@ fn axes(
         let entry = |i: &Item| Entry {
             name: Label { text: i.name.clone(), markup },
             color: color(i),
-            style: if matches!(i.shape, Shape::Bars { .. } | Shape::Area(_) | Shape::Faces { .. }) {
+            style: if matches!(i.shape, Shape::Bars { .. } | Shape::Area { .. } | Shape::Faces { .. }) {
                 LineStyle::Solid
             } else {
                 i.style
@@ -415,9 +415,25 @@ fn item(p: &mut PlotUi<'_>, i: &Item, log: [bool; 2], width: usize, group: (usiz
             }
             markers(p, i, v, &name, color);
         }
-        Shape::Area(v) => {
-            let part = PlotPoints::Owned(scaled(v));
-            p.line(Line::new(name, part).color(color).width(stroke).fill(0.0).fill_alpha(0.6));
+        Shape::Area { parts, alpha, edge } => {
+            let floor = p.plot_bounds().min()[1];
+            let high = |y: f64| Some(scale(y, log[1])).filter(|y| y.is_finite()).unwrap_or(floor);
+            for part in parts {
+                let column = |f: &dyn Fn(&[f64; 3]) -> f64| part.iter().map(f).collect::<Vec<f64>>();
+                let x = column(&|q| scale(q[0], log[0]));
+                let (low, top) = (column(&|q| high(q[1])), column(&|q| high(q[2])));
+                let fill = color.gamma_multiply(*alpha);
+                if *alpha > 0.0 {
+                    p.add(FilledArea::new(name.clone(), &x, &low, &top).fill_color(fill));
+                }
+                if let Some(e) = edge {
+                    let border = kreide_engine::outline(part);
+                    let border = border.iter().map(|q| PlotPoint::new(scale(q[0], log[0]), high(q[1]))).collect();
+                    p.line(
+                        Line::new(name.clone(), PlotPoints::Owned(border)).color(rgb(*e)).width(stroke).style(style),
+                    );
+                }
+            }
         }
         Shape::Bars { points, width, horizontal, base } => {
             let group = if base.is_some() { (0, 1) } else { group };

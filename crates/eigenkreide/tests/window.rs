@@ -775,6 +775,43 @@ fn filled_shapes_have_their_area() {
     std::fs::remove_dir_all(folder).unwrap();
 }
 
+/// The second area starts at the first one, and the colors are those of the program.
+#[test]
+fn areas_are_stacked_and_colored() {
+    let mut h = window();
+    h.run_steps(3);
+    let mut shares = |code: &str, name: &str| {
+        h.state_mut().submit(&format!("clf; {code}"));
+        wait(&mut h);
+        assert_eq!(h.query_all_by_label_contains("error: ").count(), 0, "{code}");
+        save(&mut h, name);
+        let p = h.render().unwrap();
+        let count = |c: [u8; 3]| p.pixels().filter(|q| (0..3).all(|k| q[k].abs_diff(c[k]) < 8)).count() as f64;
+        [count([255, 0, 0]), count([0, 255, 0]), count([255, 128, 128])]
+    };
+    let [red, green, _] = shares(
+        "a = area(0:2, [1 2 1; 2 1 2]', 'EdgeColor', 'none'); set(a(1), 'FaceColor', 'r'); set(a(2), 'FaceColor', 'g');",
+        "area-stacked.png",
+    );
+    assert!(red > 10000.0 && (red / green - 1.0).abs() < 0.03, "both have the area 3: {red} {green}");
+    let [_, _, half] =
+        shares("area(0:2, [1 2 1], 'FaceColor', 'r', 'FaceAlpha', 0.5, 'EdgeColor', 'none')", "area-alpha.png");
+    assert!(half > 10000.0, "{half}");
+    let [red, ..] = shares("b = bar([1 2 3]); set(b, 'FaceColor', 'r')", "bar-color.png");
+    assert!(red > 10000.0, "{red}");
+    shares(
+        "subplot(2, 2, 1); area(0:0.1:6, sin(0:0.1:6)); subplot(2, 2, 2); t = linspace(0, 2*pi, 100)'; \
+         area(t, [sin(t).^2, cos(t).^2]); legend('sin^2', 'cos^2'); subplot(2, 2, 3); area(1:4, [1 10 100 50]); \
+         set(gca, 'YScale', 'log'); subplot(2, 2, 4); g = hgtransform; area([1 3 2; 1 1 2]', 'Parent', g);",
+        "area-four.png",
+    );
+    let file = std::env::temp_dir().join(format!("kreide-area-{}.svg", std::process::id()));
+    shares(&format!("area(0:9, [1:10; 2:11]'); saveas(gcf, '{}')", file.display()), "area-file.png");
+    let svg = std::fs::read_to_string(&file).unwrap();
+    std::fs::remove_file(file).unwrap();
+    assert_eq!((svg.matches("evenodd").count(), svg.matches("<polygon").count()), (2, 0), "one outline for each area");
+}
+
 /// Moves the mouse with the button down.
 fn mouse(h: &mut Harness<'_, App>, from: eframe::egui::Pos2, to: eframe::egui::Pos2, shift: bool) {
     use eframe::egui::{Event, Modifiers, PointerButton};

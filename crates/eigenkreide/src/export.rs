@@ -16,7 +16,12 @@ use eframe::{
     egui_wgpu::{RenderState, Renderer, RendererOptions, ScreenDescriptor, wgpu},
 };
 use kreide_engine::Export;
-use std::{collections::HashMap, fmt::Write as _, io::Cursor, sync::Arc};
+use std::{
+    collections::{BTreeMap, HashMap},
+    fmt::Write as _,
+    io::Cursor,
+    sync::Arc,
+};
 use ttf_parser::{Face, OutlineBuilder};
 
 /// Free space around the content of a file that is cropped.
@@ -226,6 +231,11 @@ impl Svg<'_> {
             }
             Shape::Text(t) => text(out, t, fonts),
             Shape::Mesh(m) if m.texture_id == TextureId::default() => {
+                if let Some(rings) = border(m) {
+                    let look = fill(m.vertices[0].color);
+                    let _ = writeln!(out, "<path d=\"{}\" fill-rule=\"evenodd\"{look}/>", path(&rings));
+                    return Ok(());
+                }
                 for t in m.indices.chunks(3) {
                     let corners: Vec<_> = t.iter().map(|k| m.vertices[*k as usize]).collect();
                     if corners.iter().all(|v| v.uv == WHITE_UV) {
@@ -282,6 +292,42 @@ fn paint(name: &str, c: Color32) -> String {
     let [r, g, b, a] = c.to_srgba_unmultiplied();
     let opacity = if a < 255 { format!(" {name}-opacity=\"{:.3}\"", f32::from(a) / 255.0) } else { String::new() };
     format!(" {name}=\"#{r:02x}{g:02x}{b:02x}\"{opacity}")
+}
+/// The border of a mesh with one color: viewers show thin lines between separate triangles.
+fn border(m: &egui::Mesh) -> Option<Vec<Vec<Pos2>>> {
+    let first = m.vertices.first()?;
+    if !m.vertices.iter().all(|v| v.uv == WHITE_UV && v.color == first.color) {
+        return None;
+    }
+    let mut sides: BTreeMap<(u32, u32), usize> = BTreeMap::new();
+    for t in m.indices.chunks(3) {
+        for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
+            *sides.entry((a.min(b), a.max(b))).or_default() += 1;
+        }
+    }
+    let mut near: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
+    for (a, b) in sides.into_iter().filter(|s| s.1 == 1).map(|s| s.0) {
+        near.entry(a).or_default().push(b);
+        near.entry(b).or_default().push(a);
+    }
+    if near.values().any(|n| n.len() != 2) {
+        return None;
+    }
+    let mut rings = Vec::new();
+    while let Some((start, _)) = near.first_key_value() {
+        let (mut ring, mut at) = (Vec::new(), *start);
+        while let Some(next) = near.remove(&at) {
+            ring.push(m.vertices[at as usize].pos);
+            at = *next.iter().find(|n| near.contains_key(n)).unwrap_or(&at);
+        }
+        rings.push(ring);
+    }
+    Some(rings)
+}
+fn path(rings: &[Vec<Pos2>]) -> String {
+    let point = |p: &Pos2| format!("{:.2} {:.2}", p.x, p.y);
+    let ring = |r: &Vec<Pos2>| format!("M{}Z", r.iter().map(point).collect::<Vec<_>>().join("L"));
+    rings.iter().map(ring).collect()
 }
 fn fill(c: Color32) -> String {
     if c.a() == 0 { " fill=\"none\"".into() } else { paint("fill", c) }

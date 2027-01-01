@@ -21,7 +21,9 @@ pub use control::{
     Scroll, Side, Table, Touch,
 };
 pub use eigenkleid::{ConfigFile, Eigenkleid, HistoryFile, Syntax, check, is_built_in, small_blocks};
-pub use figure::{Axes, Figure, Item, Label, LineStyle, Markup, Points, Ruler, Shape, Ticks, Wants, error_bars, ticks};
+pub use figure::{
+    Axes, Figure, Item, Label, LineStyle, Markup, Points, Ruler, Shape, Ticks, Wants, error_bars, outline, ticks,
+};
 pub use first::{FirstStart, default_workbench, old_variables, user_folder};
 pub use group::Placement;
 pub use space::{Mark, Mesh, Path, Placed, Space, SpaceText};
