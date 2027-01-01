@@ -1025,7 +1025,7 @@ dependencies = [
 
 [[package]]
 name = "eigenkleid-sys"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "cc",
  "cmake",
@@ -1033,7 +1033,7 @@ dependencies = [
 
 [[package]]
 name = "eigenkreide"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "base64",
  "block2 0.6.2",
@@ -1948,14 +1948,14 @@ dependencies = [
 
 [[package]]
 name = "kreide-engine"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "eigenkleid-sys",
 ]
 
 [[package]]
 name = "kreide-plot"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "bytemuck",
  "kreide-engine",
