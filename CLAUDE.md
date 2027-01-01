@@ -1,11 +1,11 @@
-# EigenRab2
+# Eigenkreide
 
 ## MathWorks code and documentation
 
 - Never look at, fetch, open, search, or copy code from MathWorks, and never use the documentation of
   MathWorks as a source, not in a search summary either.
 - When Octave and RunMat do not show a behavior, infer it from how open source code uses it: the
-  external packages of EigenLab2, or a search of public repositories (GitHub, GitLab) for calls of
+  external packages of Eigenkleid, or a search of public repositories (GitHub, GitLab) for calls of
   the function. Name that basis in the commit or pull request.
 
 ## Octave and RunMat code

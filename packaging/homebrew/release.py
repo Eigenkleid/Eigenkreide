@@ -6,7 +6,7 @@ release.py <tag> <tag of Eigenkleid>
                             writes the version into the formula, does the checks of Homebrew and installs it;
                             both repositories must have their tags"""
 
-import hashlib, pathlib, re, shutil, subprocess, sys, urllib.request
+import hashlib, os, pathlib, re, shutil, subprocess, sys, urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -14,8 +14,8 @@ FORMULA = ROOT / "Formula/eigenkreide.rb"
 TAP = "eigenkleid/eigenkreide"
 LIBRARY = "vendor/Eigenkleid"
 GITHUB = "https://github.com/Eigenkleid"
-# PCRE2 is a formula of Homebrew, and the test libraries are not in the build.
-NAMES = ["eigen", "miniaudio", "stb", "miniz", "isocline"]
+# The others are formulas of Homebrew, or not in the build.
+NAMES = ["eigen", "stb", "isocline"]
 
 
 def sha256(url):
@@ -124,8 +124,11 @@ def release(tag, library):
         points = re.findall(r"^  \* (.*)", audit.stdout, re.M)
         if audit.returncode and not points:
             failed.append("audit")
-        have = subprocess.run(["brew", "list", "--formula", name], capture_output=True).returncode == 0
-        if brew("reinstall" if have else "install", "--build-from-source", name).returncode:
+        # A version does not replace one from --HEAD.
+        if subprocess.run(["brew", "list", "--formula", name], capture_output=True).returncode == 0:
+            os.environ["HOMEBREW_NO_AUTOREMOVE"] = "1"
+            brew("uninstall", name)
+        if brew("install", "--build-from-source", name).returncode:
             failed.append("install")
         elif brew("test", name).returncode:
             failed.append("test")

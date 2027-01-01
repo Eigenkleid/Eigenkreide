@@ -229,8 +229,8 @@ macOS it is in `Contents/Resources/bin`: it looks for `../lib/eigenkleid`, and a
 
 **Homebrew.** A formula, not a cask: the user wants to give only sources. Homebrew permits the network only in `fetch`, so
 the formula names each source of Eigenkleid with its checksum, and `OFFLINE=1` tells Cargo and CMake
-(`FETCHCONTENT_FULLY_DISCONNECTED`) to use them. PCRE2 comes from Homebrew. Eigen does not, because Eigenkleid does not compile
-with its version 5.0.1; the others are single files or have no formula. homebrew-core takes no
+(`FETCHCONTENT_FULLY_DISCONNECTED`) to use them. PCRE2, miniz and miniaudio come from Homebrew (`INSTALLED=`). Eigen does
+not, because `qz` fails for some matrices with its version 5.0.1; stb and isocline have no formula. homebrew-core takes no
 formula with an application bundle as its main result, so the formula installs plain programs. `eigenkreide` has a copy of its
 `Info.plist` inside, which gives macOS the name for the menu and the text for the microphone, and it sets its icon when it starts.
 In the Dock it has the name of its file.

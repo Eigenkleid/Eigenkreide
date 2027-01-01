@@ -22,15 +22,14 @@ fn main() {
     config.define("EIGENKLEID_DIR", &dir).profile("Release").build_target("kreide_all");
     // "make fetch" fills this folder, for a build without a network.
     println!("cargo:rerun-if-env-changed=EIGENKREIDE_DOWNLOADS");
-    println!("cargo:rerun-if-env-changed=EIGENKREIDE_SYSTEM_PCRE2");
-    let installed = env::var_os("EIGENKREIDE_SYSTEM_PCRE2").is_some_and(|v| !v.is_empty());
-    config.define("KREIDE_SYSTEM_PCRE2", if installed { "ON" } else { "OFF" });
+    println!("cargo:rerun-if-env-changed=EIGENKREIDE_INSTALLED");
+    config.define("KREIDE_INSTALLED", env::var("EIGENKREIDE_INSTALLED").unwrap_or_default().replace(',', ";"));
     let given = env::var_os("EIGENKREIDE_DOWNLOADS").filter(|d| !d.is_empty()).map(PathBuf::from);
     // CMake keeps these values, so each build gives both.
     config.define("FETCHCONTENT_FULLY_DISCONNECTED", if given.is_some() { "ON" } else { "OFF" });
     let downloads = given.unwrap_or_else(|| PathBuf::from(env::var("OUT_DIR").unwrap()).join("build/_deps"));
     let out = config.define("FETCHCONTENT_BASE_DIR", &downloads).build().join("build");
-    programs(&out);
+    programs(&out, &dir);
     let parts = fs::read_to_string(out.join("hdf5.txt")).unwrap();
     let hdf5 = !parts.is_empty();
     println!("cargo:rustc-env=EIGENKLEID_HDF5={}", if hdf5 { "yes" } else { "" });
@@ -48,10 +47,9 @@ fn main() {
             println!("cargo:rustc-link-lib=static={lib}");
         }
     }
-    let pcre2 = fs::read_to_string(out.join("pcre2.txt")).unwrap();
-    if let Some(folder) = Path::new(&pcre2).parent() {
-        println!("cargo:rustc-link-search=native={}", folder.display());
-        println!("cargo:rustc-link-lib=dylib=pcre2-8");
+    for file in fs::read_to_string(out.join("installed.txt")).unwrap().lines().map(Path::new) {
+        println!("cargo:rustc-link-search=native={}", file.parent().unwrap().display());
+        println!("cargo:rustc-link-lib=dylib={}", &file.file_stem().unwrap().to_str().unwrap()[3..]);
     }
     if hdf5 {
         for file in parts.lines().map(Path::new) {
@@ -99,12 +97,18 @@ fn forget_other_compiler(build: &Path) {
     }
 }
 
-/// Copies the command-line program to the folder of the programs, and makes the empty folder for matlabroot there.
-fn programs(cmake: &Path) {
+/// Copies the command-line program and the headers for MEX files to the folder of the programs, and makes the empty folder
+/// for matlabroot there.
+fn programs(cmake: &Path, sources: &Path) {
     // OUT_DIR is in <profile>/build.
     let out = PathBuf::from(env::var("OUT_DIR").unwrap());
     let build = out.ancestors().find(|p| p.ends_with("build")).unwrap();
     fs::create_dir_all(build.with_file_name("eigenkleid-root")).unwrap();
+    let headers = build.with_file_name("include/Eigenkleid/mex");
+    fs::create_dir_all(&headers).unwrap();
+    for file in fs::read_dir(sources.join("Eigenkleid/mex")).unwrap().map(|f| f.unwrap()) {
+        fs::copy(file.path(), headers.join(file.file_name())).unwrap();
+    }
     // A new file, because macOS keeps the signature of the old one; the rename also works while the old one runs.
     let new = build.with_file_name("eigenkleid.new");
     fs::copy(cmake.join("eigenkleid/eigenkleid"), &new).unwrap();

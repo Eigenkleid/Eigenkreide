@@ -110,7 +110,7 @@ def main(source, version, machine, out):
     files = sorted(f.relative_to(work) for f in (work / "usr").rglob("*") if f.is_file() and not f.is_symlink())
     # The tool cannot name folders in an .rpm, so a script removes those of this package, the deepest first.
     own = [f"/{f.relative_to(work)}" for f in sorted((work / "usr/share").glob("**/eigenkreide/**/"), reverse=True)]
-    own.append("/usr/lib/eigenkleid")
+    own += ["/usr/lib/eigenkleid", "/usr/include/Eigenkleid/mex", "/usr/include/Eigenkleid"]
     text = lambda f: f.parts[1:3] in (("share", "doc"), ("share", "man"))
     mode = lambda f: "755" if f.parts[1] == "bin" else "644"
     parts = {

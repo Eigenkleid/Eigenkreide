@@ -41,6 +41,11 @@ for p in "$ek" "$work/links/ek"; do
   is "matlabroot of $p" "$("$p" -e 'disp(matlabroot)')" "${folders% *}"
   is "prefdir of $p" "$("$p" -e 'disp(prefdir)')" "$work/home/.eigenkleid"
 done
+cat > "$work/twice.c" <<'C'
+#include "mex.h"
+void mexFunction(int nl, mxArray *l[], int nr, const mxArray *r[]) { l[0] = mxCreateDoubleScalar(2 * mxGetScalar(r[0])); }
+C
+is "a MEX file of $ek" "$(cd "$work" && "$ek" -e 'mex twice.c; fprintf("%d", twice(21))' | tail -c 2)" 42
 case $("$ekg" --help) in "usage: eigenkreide"*) ;; *) fail "ekg --help gives no help" ;; esac
 
 if [ "$(uname)" != Darwin ] && [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then

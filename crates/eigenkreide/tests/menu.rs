@@ -262,7 +262,8 @@ fn menus_do_their_work() {
 
     menu(&mut h, "Help", "About Eigenkreide");
     assert_eq!((count(&h, "Licenses and third-party notices"), count(&h, "THIRD-PARTY NOTICES")), (1, 1));
-    assert!(h.query_all_by_label_contains("With Eigenkleid 2.").count() == 1);
+    let library = format!("With Eigenkleid {}", kreide_engine::EIGENKLEID_VERSION);
+    assert_eq!(h.query_all_by_label_contains(&library).count(), 1);
     save(&mut h, "about.png");
     click(&mut h, "Close window");
     menu(&mut h, "Help", "Keyboard Shortcuts");

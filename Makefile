@@ -24,13 +24,14 @@ ifneq ($(origin EIGENKLEID_DIR),undefined)
 override EIGENKLEID_DIR := $(abspath $(EIGENKLEID_DIR))
 export EIGENKLEID_DIR
 endif
+HEADERS := target/release/include/Eigenkleid
 ROOT_TEXT := $(or $(EIGENKLEID_DIR),$(SUBMODULE))/cli/matlabroot.txt
 
 # "make fetch" downloads into this folder; with OFFLINE=1 a build uses only it.
 DOWNLOADS := $(CURDIR)/target/downloads
 OFFLINE ?=
-SYSTEM_PCRE2 ?=
-export EIGENKREIDE_SYSTEM_PCRE2 := $(SYSTEM_PCRE2)
+INSTALLED ?=
+export EIGENKREIDE_INSTALLED := $(INSTALLED)
 ifneq ($(OFFLINE),)
 export EIGENKREIDE_DOWNLOADS := $(DOWNLOADS)
 export CARGO_NET_OFFLINE := true
@@ -65,7 +66,7 @@ help: ## Show this text
 	@echo "  ARGS=...          arguments for run, for example: make run ARGS=\"--empty .\""
 	@echo "  EIGENKLEID_DIR=.. folder of the Eigenkleid sources (default: $(SUBMODULE))"
 	@echo "  OFFLINE=1         build without a network, after make fetch"
-	@echo "  SYSTEM_PCRE2=1    link the installed PCRE2, not a copy of it"
+	@echo "  INSTALLED=...     parts to take from this computer: pcre2,miniz,miniaudio"
 	@echo "  PREFIX=...        folder for install (now: $(PREFIX))"
 	@echo "  SIGN=...          identity for the signature of the macOS package (default: none)"
 	@echo "  NOTARY_PROFILE=.. keychain profile of notarytool, for notarize"
@@ -136,6 +137,8 @@ bundle:
 	cp $(COMMAND) $(APP)/Contents/Resources/bin/
 	ln -s eigenkleid $(APP)/Contents/Resources/bin/ek
 	cp $(ROOT_TEXT) $(APP)/Contents/Resources/lib/eigenkleid/
+	mkdir -p $(APP)/Contents/include
+	cp -R $(HEADERS) $(APP)/Contents/include/
 	cp packaging/eigenkleid-root.txt $(APP)/Contents/Resources/eigenkleid-root/README.txt
 	packaging/icns.sh packaging/icon.png $(APP)/Contents/Resources/Eigenkreide.icns
 	$(PROGRAM) --notices > $(APP)/Contents/Resources/$(NOTICES)
@@ -166,9 +169,9 @@ notarize: ## Make a macOS package that opens on other Macs; needs SIGN and NOTAR
 	@test -z "$(EIGENKLEID_DIR)" || { echo "A notarized package needs the pinned Eigenkleid, without EIGENKLEID_DIR."; exit 1; }
 	@changes=$$(git status --porcelain --ignore-submodules=none) || exit 1; test -z "$$changes" || \
 	  { echo "Commit or remove these changes first:"; echo "$$changes"; exit 1; }
-	@tags=$$(git ls-remote --tags origin "refs/tags/$(VERSION)" "refs/tags/$(VERSION)^{}") || exit 1; \
+	@tags=$$(git ls-remote --tags origin "refs/tags/v$(VERSION)" "refs/tags/v$(VERSION)^{}") || exit 1; \
 	  echo "$$tags" | grep -q "^$$(git rev-parse HEAD)" || \
-	  { echo "This commit does not have the tag $(VERSION) at origin: git tag -a $(VERSION), then git push origin $(VERSION)"; exit 1; }
+	  { echo "This commit does not have the tag v$(VERSION) at origin: git tag -a v$(VERSION), then git push origin v$(VERSION)"; exit 1; }
 	$(MAKE) package
 	packaging/notarize.sh "$(NOTARY_PROFILE)" $(PACKAGE)
 
@@ -188,6 +191,8 @@ endif
 	ln -sfn eigenkleid "$(PREFIX)/bin/ek"
 	ln -sfn eigenkreide "$(PREFIX)/bin/ekg"
 	install -m 644 $(ROOT_TEXT) "$(PREFIX)/lib/eigenkleid/"
+	mkdir -p "$(PREFIX)/include/Eigenkleid/mex"
+	install -m 644 $(HEADERS)/mex/*.h "$(PREFIX)/include/Eigenkleid/mex/"
 	install -m 644 packaging/eigenkleid-root.txt "$(PREFIX)/share/eigenkreide/eigenkleid-root/README.txt"
 	$(PROGRAM) --notices > "$(PREFIX)/share/doc/eigenkreide/$(NOTICES)"
 	@for p in $(PROGRAM) $(COMMAND); do n=$${p##*/}; \
