@@ -7,6 +7,7 @@ mod eigenkleid;
 mod figure;
 mod first;
 mod group;
+mod polygon;
 mod space;
 mod state;
 mod value;

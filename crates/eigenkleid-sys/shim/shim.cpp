@@ -7,6 +7,7 @@
 #include "Eigenkleid/LibraryData.h"
 #include "Eigenkleid/LibraryGraphics.h"
 #include "Eigenkleid/LineEdit.h"
+#include "Eigenkleid/Polygon.h"
 #include "Eigenkleid/Settings.h"
 #include "Eigenkleid/SmallBlocks.h"
 #include "Eigenkleid/UiTable.h"
@@ -20,6 +21,7 @@
 
 using Eigenkleid::Array;
 using Eigenkleid::ClassId;
+using Eigenkleid::internal::Polygons;
 using Interp = Eigenkleid::Interpreter<>;
 
 struct kreide_value {
@@ -872,6 +874,27 @@ size_t kreide_ticks(const double limits[2], int log, double parts, double* out, 
     const size_t n = std::min(count, v.size());
     std::copy_n(v.begin(), n, out);
     return n;
+  });
+}
+kreide_value* kreide_triangles(const double* points, size_t count) {
+  return guarded<kreide_value*>(nullptr, [&] {
+    std::vector<Polygons::Loop> loops(1);
+    for (size_t k = 0; k < count; ++k) {
+      const double x = points[2 * k], y = points[2 * k + 1];
+      if (std::isfinite(x) && std::isfinite(y))
+        loops.back().push_back({x, y});
+      else if (!loops.back().empty())
+        loops.emplace_back();
+    }
+    const Polygons region = Eigenkleid::internal::simplified(loops, true);
+    std::vector<Polygons::Point> all;
+    for (const Polygons::Loop& l : region.loops) all.insert(all.end(), l.begin(), l.end());
+    const auto triangles = Eigenkleid::internal::triangulated(region);
+    std::vector<double> v;
+    for (const auto& t : triangles)
+      for (size_t k = 0; k < 6; ++k) v.push_back(all[size_t(t[k / 2])][k % 2]);
+    const Eigen::Index n = Eigen::Index(triangles.size());
+    return new kreide_value{Array::make(ClassId::Double, {6, n}, std::move(v))};
   });
 }
 int kreide_object_side(const kreide_object* o) { return o->p->side; }

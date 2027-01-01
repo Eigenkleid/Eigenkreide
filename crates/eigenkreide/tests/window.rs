@@ -720,6 +720,61 @@ fn groups_and_transforms_are_drawn() {
     save(&mut h, "groups.png");
 }
 
+/// Filled shapes have their exact area in the window, and in each kind of file.
+#[test]
+fn filled_shapes_have_their_area() {
+    let folder = std::env::temp_dir().join(format!("kreide-fill-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let mut h = window();
+    h.run_steps(3);
+    let red = |p: &image::RgbaImage| {
+        p.pixels().filter(|q| i32::from(q[0]) - i32::from(q[1]) > 100 && q[2] < 120).count() as f64
+    };
+    let x = "x = linspace(0, 4, 300); y = 1.5 + sin(4*x); ";
+    let wave = 6.0 + (1.0 - 16f64.cos()) / 4.0;
+    for (name, code, part) in [
+        ("fill", "fill([0 4 4 2 0], [0 0 3 1 3], 'r', 'EdgeColor', 'none')".to_owned(), 8.0),
+        ("hole", "fill([0 4 4 0 NaN 1 1 3 3], [0 0 3 3 NaN 1 2 2 1], 'r', 'EdgeColor', 'none')".to_owned(), 10.0),
+        ("wave", format!("{x}fill([x 4 0], [y 0 0], 'r', 'EdgeColor', 'none')"), wave),
+        ("fill3", format!("{x}fill3([x 4 0], [y 0 0], [y 0 0], 'r', 'EdgeColor', 'none'); view(2)"), wave),
+        (
+            "contourf",
+            "[X, Y] = meshgrid(linspace(0, 4, 90), linspace(0, 3, 70)); \
+ contourf(X, Y, Y - 1.5 - sin(4*X), [-9 0], 'LineStyle', 'none'); colormap([1 0 0; 1 1 1])"
+                .to_owned(),
+            wave,
+        ),
+    ] {
+        h.state_mut().submit(&format!(
+            "clf; {code}; axis([0 4 0 3]); axis off; \
+             set(gca, 'Position', [0.1 0.1 0.8 0.8]);"
+        ));
+        wait(&mut h);
+        save(&mut h, &format!("fill-{name}.png"));
+        let pixels = h.render().unwrap();
+        let whole = h.state().figure_areas()[0];
+        let f = folder.display();
+        h.state_mut()
+            .submit(&format!("print('-dpng', '-r96', '{f}/a'); saveas(gcf, '{f}/a.svg'); saveas(gcf, '{f}/a.pdf');"));
+        wait(&mut h);
+        assert_eq!(h.query_all_by_label_contains("error: ").count(), 0, "{name}");
+        let file = image::open(folder.join("a.png")).unwrap().to_rgba8();
+        let (w, v) = (f64::from(file.width()), f64::from(file.height()));
+        let shares = [red(&pixels) / f64::from(whole.area()), red(&file) / (w * v)];
+        for s in shares {
+            let exact = 0.64 * part / 12.0;
+            assert!((s / exact - 1.0).abs() < 0.03, "{name}: {shares:?} and not {exact}");
+        }
+        if let Some(dir) = std::env::var_os("EIGENKREIDE_IMAGES") {
+            for n in ["png", "svg", "pdf"] {
+                let to = std::path::Path::new(&dir).join(format!("fill-file-{name}.{n}"));
+                std::fs::copy(folder.join(format!("a.{n}")), to).unwrap();
+            }
+        }
+    }
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
 /// Moves the mouse with the button down.
 fn mouse(h: &mut Harness<'_, App>, from: eframe::egui::Pos2, to: eframe::egui::Pos2, shift: bool) {
     use eframe::egui::{Event, Modifiers, PointerButton};

@@ -3,6 +3,7 @@ use crate::contour::contour;
 use crate::{
     figure::{Label, LineStyle, Object, Ticks},
     group::{Part, Placement},
+    polygon,
     value::Value,
 };
 use eigenkleid_sys::*;
@@ -300,26 +301,51 @@ fn paint(o: &Object, property: &str, data: &Option<Vec<Option<Color>>>, count: u
     data.clone().or_else(|| Some(vec![Some([128, 128, 128, 255]); count]))
 }
 
-fn finish(o: &Object, points: Vec<[f64; 3]>, faces: &[Vec<u32>], data: Option<Vec<Option<Color>>>) -> Mesh {
+/// The faces of a surface or an image have four corners; `free` faces can have any shape.
+fn finish(
+    o: &Object,
+    mut points: Vec<[f64; 3]>,
+    faces: &[Vec<u32>],
+    data: Option<Vec<Option<Color>>>,
+    free: bool,
+) -> Mesh {
     let n = points.len();
     let flat = !o.is("FaceColor", "interp");
     let alpha = (o.number("FaceAlpha", 1.0).clamp(0.0, 1.0) * 255.0).round() as u8;
     let valid = |k: u32| points[k as usize].iter().all(|x| x.is_finite());
     let face = paint(o, "FaceColor", &data, n);
     let edge = paint(o, "EdgeColor", &data, n).filter(|_| o.style() != LineStyle::None);
-    let mut triangles = Vec::new();
-    if let Some(c) = &face {
-        for f in faces.iter().filter(|f| f.iter().all(|k| valid(*k))) {
-            let visible = if flat { c[f[0] as usize].is_some() } else { f.iter().all(|k| c[*k as usize].is_some()) };
-            if visible {
-                triangles.extend((1..f.len() - 1).map(|k| [f[0], f[k], f[k + 1]]));
+    // One face with a last corner of NaN is an open line.
+    let line = free && faces.len() == 1 && faces[0].last().is_some_and(|k| !valid(*k));
+    // A corner that is not finite separates the parts of a face.
+    let parts = |f: &[u32]| -> Vec<Vec<u32>> {
+        f.split(|k| !valid(*k)).filter(|p| !p.is_empty()).map(<[u32]>::to_vec).collect()
+    };
+    let (mut triangles, mut more) = (Vec::new(), polygon::Extra::new(n));
+    if let Some(c) = face.as_ref().filter(|_| !line) {
+        for f in faces.iter().filter(|f| free || f.iter().all(|k| valid(*k))) {
+            let parts = parts(f);
+            let Some(first) = parts.first().map(|p| p[0]) else { continue };
+            let seen = |k: u32| c[k as usize].is_some();
+            if if flat { !seen(first) } else { !parts.iter().flatten().all(|k| seen(*k)) } {
+                continue;
+            }
+            if parts.len() == 1 && (!free || polygon::is_convex(&points, &parts[0])) {
+                let f = &parts[0];
+                triangles.extend((1..f.len().max(2) - 1).map(|k| [f[0], f[k], f[k + 1]]));
+            } else {
+                let color = |k: u32| c[if flat { first } else { k } as usize].unwrap_or_default();
+                more.add(&points, &parts, &color, &mut triangles);
             }
         }
     }
     let mut edges = Vec::new();
     if edge.is_some() {
-        for f in faces {
-            edges.extend((0..f.len()).map(|k| [f[k], f[(k + 1) % f.len()]]).filter(|e| valid(e[0]) && valid(e[1])));
+        // A missing point of a surface leaves a gap, and a part of a free face is closed.
+        let rings = faces.iter().flat_map(|f| if free { parts(f) } else { vec![f.clone()] });
+        for p in rings {
+            let count = if line { p.len() - 1 } else { p.len() };
+            edges.extend((0..count).map(|k| [p[k], p[(k + 1) % p.len()]]).filter(|e| valid(e[0]) && valid(e[1])));
         }
         edges.iter_mut().for_each(|e| e.sort_unstable());
         edges.sort_unstable();
@@ -328,10 +354,13 @@ fn finish(o: &Object, points: Vec<[f64; 3]>, faces: &[Vec<u32>], data: Option<Ve
     let fill = |c: Option<Vec<Option<Color>>>, alpha: u8| -> Vec<Color> {
         c.unwrap_or_default().into_iter().map(|c| c.map_or([0; 4], |[r, g, b, _]| [r, g, b, alpha])).collect()
     };
+    let mut face = fill(face, alpha);
+    face.extend(more.colors.into_iter().map(|[r, g, b, _]| [r, g, b, alpha]));
+    points.extend(more.points);
     Mesh {
         points,
         triangles,
-        colors: fill(face, alpha),
+        colors: face,
         flat,
         edges,
         edge_colors: fill(edge, 255),
@@ -358,7 +387,7 @@ fn surface(o: &Object, colors: &Colors<'_>) -> Option<Mesh> {
         [if x.len() == m * n { x[k] } else { x[j] }, if y.len() == m * n { y[k] } else { y[i] }, z[k]]
     };
     let data = data_colors(o, "CData", m * n, colors);
-    Some(finish(o, (0..m * n).map(point).collect(), &grid_faces(m, n), data))
+    Some(finish(o, (0..m * n).map(point).collect(), &grid_faces(m, n), data, false))
 }
 
 /// Each pixel is a cell, and its first corner has its color.
@@ -380,7 +409,7 @@ fn image(o: &Object, colors: &Colors<'_>) -> Option<Mesh> {
     for j in 0..=n {
         data.extend((0..=m).map(|i| if i < m && j < n { c[i + j * m] } else { None }));
     }
-    let mut mesh = finish(o, points, &grid_faces(m + 1, n + 1), Some(data));
+    let mut mesh = finish(o, points, &grid_faces(m + 1, n + 1), Some(data), false);
     mesh.edges.clear();
     Some(mesh)
 }
@@ -421,7 +450,7 @@ fn patch(o: &Object, colors: &Colors<'_>) -> Option<Mesh> {
             data = Some(all);
         }
     }
-    Some(finish(o, points, &faces, data))
+    Some(finish(o, points, &faces, data, true))
 }
 
 /// A patch without vertices: each column of the data is a face.
@@ -433,12 +462,10 @@ fn polygons(o: &Object, colors: &Colors<'_>) -> Option<Mesh> {
     }
     let corners = if d[0] == 1 { x.len() } else { d[0] };
     let points = (0..x.len()).map(|k| [x[k], y[k], z.get(k).copied().unwrap_or(0.0)]).collect::<Vec<_>>();
-    let whole = |k: &u32| points[*k as usize].iter().all(|x| x.is_finite());
     let all: Vec<u32> = (0..x.len() as u32).collect();
-    let faces: Vec<Vec<u32>> = all.chunks(corners).map(|f| f.iter().copied().filter(whole).collect()).collect();
-    let faces: Vec<_> = faces.into_iter().filter(|f: &Vec<u32>| f.len() > 2).collect();
+    let faces: Vec<_> = all.chunks(corners).filter(|f| f.len() > 2).map(<[u32]>::to_vec).collect();
     let data = data_colors(o, "CData", points.len(), colors);
-    Some(finish(o, points, &faces, data))
+    Some(finish(o, points, &faces, data, true))
 }
 
 impl SpaceText {

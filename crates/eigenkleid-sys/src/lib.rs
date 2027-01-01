@@ -213,6 +213,7 @@ unsafe extern "C" {
     pub fn kreide_root(e: *mut kreide_engine) -> *mut kreide_object;
     pub fn kreide_object_free(o: *mut kreide_object);
     pub fn kreide_ticks(limits: *const f64, log: c_int, parts: f64, out: *mut f64, count: usize) -> usize;
+    pub fn kreide_triangles(points: *const f64, count: usize) -> *mut kreide_value;
     pub fn kreide_object_side(o: *const kreide_object) -> c_int;
     pub fn kreide_side_value(o: *const kreide_object, which: usize) -> *mut kreide_value;
     pub fn kreide_side_limits(o: *const kreide_object, limits: *mut f64) -> c_int;

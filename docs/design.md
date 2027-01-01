@@ -201,6 +201,10 @@ those with unchanged data, so that a rotation only changes the matrix.
 **Contours.** The binding makes the contour matrix with marching squares. `kreide-engine` cuts each grid cell into the
 bands of `contourf` with the same straight borders.
 
+**Faces.** A face of a patch can have any shape. `Polygon.h` of Eigenkleid cuts those that are not convex into triangles.
+NaN separates the parts of a face, and points inside of an even number of parts are outside, so a part in a part is a hole.
+One face with NaN as its last corner is an open line.
+
 **Mathematics in labels.** [RaTeX][ratex] (MIT) makes a picture for the window and outlines for files, for texts with
 the `latex` interpreter. A text that it cannot read is shown as it is. The `tex` interpreter is a small converter for
 signs, `^`, `_`, `\it` and `\color`.

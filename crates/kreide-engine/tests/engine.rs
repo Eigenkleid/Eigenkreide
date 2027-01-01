@@ -291,6 +291,45 @@ fn surfaces_patches_and_images() {
     assert!(!std::sync::Arc::ptr_eq(&m, &space(&r, 0).meshes[0].mesh));
 }
 
+/// The area of the triangles of a mesh from above.
+fn area(m: &Mesh) -> f64 {
+    let turn = |t: &[u32; 3]| {
+        let [a, b, c] = t.map(|k| m.points[k as usize]);
+        ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])).abs() / 2.0
+    };
+    m.triangles.iter().map(turn).sum()
+}
+
+#[test]
+fn faces_of_any_shape() {
+    let mut r = Run::new();
+    r.eval(
+        "x = [0 4 4 2 0]; y = [0 0 3 1 3]; subplot(3, 3, 1); fill(x, y, 'r'); \
+         subplot(3, 3, 2); patch('Faces', 1:5, 'Vertices', [x; y]', 'FaceVertexCData', (1:5)', 'FaceColor', 'interp'); \
+         subplot(3, 3, 3); fill([0 4 4 0 NaN 1 1 3 3], [0 0 4 4 NaN 1 3 3 1], 'b'); \
+         subplot(3, 3, 4); patch([0 0; 4 1; 4 1; 2 0; 0 NaN], [0 5; 0 5; 3 6; 1 6; 3 NaN], 'g'); \
+         subplot(3, 3, 5); fill3(x, y, y, 'g'); \
+         subplot(3, 3, 6); patch([0 1 2 NaN], [0 1 0 NaN], 'k'); \
+         subplot(3, 3, 7); t = pi/2 + (0:4)*4*pi/5; fill(cos(t), sin(t), 'r'); \
+         subplot(3, 3, 8); [X, Y] = meshgrid(0:0.1:4, 0:0.1:3); contourf(X, Y, sin(3*X).*cos(4*Y));",
+    );
+    assert_eq!(r.errors, "");
+    let mesh = |k: usize| r.figures[0].axes[k].space.as_ref().unwrap().meshes[0].mesh.clone();
+    // The star without the pentagon in its middle.
+    let sin = |degrees: f64| degrees.to_radians().sin();
+    let inner = sin(18.0) / sin(54.0);
+    let tips = 5.0 * inner * sin(36.0) - 2.5 * inner * inner * sin(72.0);
+    for (k, exact) in [8.0, 8.0, 12.0, 9.0, 8.0, 0.0, tips, 12.0].into_iter().enumerate() {
+        let m = mesh(k);
+        assert!((area(&m) - exact).abs() < 1e-9, "{k}: {} and not {exact}", area(&m));
+        assert_eq!(m.points.len(), m.colors.len());
+    }
+    let edges: Vec<usize> = (0..7).map(|k| mesh(k).edges.len()).collect();
+    assert_eq!(edges, [5, 5, 8, 9, 5, 2, 5]);
+    let color = |m: &Mesh, t: &[u32; 3]| m.colors[t[0] as usize];
+    assert!(mesh(0).triangles.iter().all(|t| color(&mesh(0), t) == [255, 0, 0, 255]));
+}
+
 #[test]
 fn contour_lines_and_bands() {
     let mut r = Run::new();

@@ -141,6 +141,9 @@ kreide_object* kreide_root(kreide_engine*);
 void kreide_object_free(kreide_object*);
 // The ticks between limits, for about this many parts of the axis; gives their number.
 size_t kreide_ticks(const double limits[2], int log, double parts, double* out, size_t count);
+// Triangles that cover the points inside of an odd number of loops: a matrix with the six coordinates of a triangle in
+// each column. NaN separates the loops in the count pairs of points; the loops can cross.
+kreide_value* kreide_triangles(const double* points, size_t count);
 // The sides of yyaxis: 1 left, 2 right, 0 without them; for axes the active side.
 int kreide_object_side(const kreide_object*);
 // A value that the axes keep for the side that is not active; NULL without it. 1 YTick, 2 YTickLabel, 4 YScale,
