@@ -20,6 +20,6 @@ The file [CLAUDE.md](CLAUDE.md) has these rules in full. They hold for people an
 ## License
 
 Every contribution must have the Mozilla Public License 2.0 (MPL-2.0), the license of this project. When you
-open a pull request, you state that the contribution is your own work, or that you have the right to give it, and
-that it has this license. A new source file has the line `SPDX-License-Identifier: MPL-2.0` near its top. A
+open a pull request, you are asserting that the contribution is your own work, or that you have the right to give
+it, and that it has this license. A new source file has the line `SPDX-License-Identifier: MPL-2.0` near its top. A
 contribution with a different license, or with code whose license does not permit the MPL-2.0, is not accepted.
