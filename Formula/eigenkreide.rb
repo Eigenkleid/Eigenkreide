@@ -6,12 +6,12 @@ class Eigenkreide < Formula
   head "https://github.com/Eigenkleid/Eigenkreide.git", branch: "main"
 
   stable do
-    url "https://github.com/Eigenkleid/Eigenkreide/archive/refs/tags/v0.2.0.tar.gz"
-    sha256 "47deaf44c27596d043df7fa0cca0db300971df018481596585c60b92a9cc3b3e"
+    url "https://github.com/Eigenkleid/Eigenkreide/archive/refs/tags/v0.2.1.tar.gz"
+    sha256 "48aac8f7f615d59b00136c347b6bfc3873b7f1bf176be9ab0fd6f1f27c0e4d01"
 
     resource "eigenkleid" do
-      url "https://github.com/Eigenkleid/Eigenkleid/archive/refs/tags/v0.2.0.tar.gz"
-      sha256 "98f92bc2dda8b45a8dc2a026c8f0eafb8d5a7509da4a7e000cfba63fca50cc7a"
+      url "https://github.com/Eigenkleid/Eigenkleid/archive/refs/tags/v0.2.1.tar.gz"
+      sha256 "c1c02f4f8b0bed6791dae3c8dc3289c16301a93532ea1d788832ab940e0ecdfd"
     end
   end
 
