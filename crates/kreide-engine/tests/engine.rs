@@ -474,6 +474,59 @@ fn places_of_errors() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+/// Each point of a scatter plot can have its own color and size, also in a flat view.
+#[test]
+fn scatter_points_differ() {
+    let mut r = Run::new();
+    r.eval("scatter(1:2, 3:4, [16 100], [1 0 0; 0 0 1], 'filled'); hold on; plot(1:2, 1:2);");
+    assert_eq!(r.errors, "");
+    let a = &r.figures[0].axes[0];
+    let s = a.space.as_ref().expect("colors for each point");
+    let marks: Vec<_> =
+        s.paths.iter().filter_map(|p| Some((p.mark.as_ref()?.sizes.clone(), p.colors.clone()))).collect();
+    assert_eq!(marks, [(vec![4.0, 10.0], vec![[255, 0, 0, 255], [0, 0, 255, 255]])]);
+    assert_eq!((s.paths.len(), a.missing.len()), (2, 0));
+    // Only the 2-D part draws bars and a right axis.
+    for more in ["bar([1 2]);", "yyaxis right; plot(1:2, [5 9]);"] {
+        r.eval(&format!("clf; axes; hold on; scatter(1:2, 3:4, [16 100]); {more}"));
+        assert_eq!(r.errors, "");
+        let a = &r.figures[0].axes[0];
+        assert!(a.space.is_none() && a.missing.is_empty(), "{more} {:?}", a.missing);
+    }
+}
+
+/// The plot of a graph is a group of lines, arrows, markers and labels.
+#[test]
+fn plots_of_graphs() {
+    let mut r = Run::new();
+    r.eval("disp(ismethod(graph(1, 2), 'plot'));");
+    assert_eq!(r.errors, "");
+    if r.output.trim() == "0" {
+        eprintln!("skipped: this version of Eigenkleid does not plot graphs");
+        return;
+    }
+    for (kind, arrows) in [("graph", 0), ("digraph", 2)] {
+        r.eval(&format!(
+            "clf; h = plot({kind}([1 2], [2 3]), 'XData', [0 4 4], 'YData', [0 0 2], 'DisplayName', 'net', \
+             'NodeColor', 'b'); highlight(h, 2, 'NodeColor', 'r', 'MarkerSize', 12);"
+        ));
+        assert_eq!(r.errors, "");
+        let a = &r.figures[0].axes[0];
+        assert!(a.missing.is_empty(), "{:?}", a.missing);
+        let s = a.space.as_ref().unwrap();
+        assert_eq!(s.meshes.iter().map(|m| m.mesh.triangles.len()).sum::<usize>(), arrows, "{kind}");
+        let (nodes, edges): (Vec<_>, Vec<_>) = s.paths.iter().partition(|p| p.mark.is_some());
+        assert_eq!((nodes.len(), edges.len()), (1, 1));
+        assert_eq!(nodes[0].points, [[0.0; 3], [4.0, 0.0, 0.0], [4.0, 2.0, 0.0]]);
+        assert_eq!(nodes[0].mark.as_ref().unwrap().sizes, [4.0, 12.0, 4.0]);
+        assert_eq!(nodes[0].colors, [[0, 0, 255, 255], [255, 0, 0, 255], [0, 0, 255, 255]]);
+        let mut labels: Vec<_> = s.texts.iter().map(|t| t.text.text.as_str()).collect();
+        labels.sort_unstable();
+        assert_eq!(labels, ["1", "2", "3"]);
+        assert_eq!(s.paths.iter().filter(|p| p.name == "net").count(), 1);
+    }
+}
+
 #[test]
 fn groups_and_transforms() {
     let mut r = Run::new();

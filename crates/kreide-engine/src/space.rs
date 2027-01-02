@@ -55,7 +55,8 @@ pub struct Mesh {
 #[derive(Clone, Debug)]
 pub struct Mark {
     pub kind: char,
-    pub size: f32,
+    /// One size, or one for each point.
+    pub sizes: Vec<f32>,
     pub filled: bool,
 }
 
@@ -82,11 +83,24 @@ pub struct SpaceText {
 }
 
 const SOLID: [&str; 5] = ["surface", "patch", "image", "quiver", "contour"];
+/// Those that look the same here as in the 2-D part.
+const SIMPLE: [&str; 6] = ["line", "stair", "scatter", "stem", "constantline", "text"];
 
 pub(crate) fn is_space(a: &Object, all: &[Part]) -> bool {
     let view = a.numbers("View");
     let flat = view.len() != 2 || view == [0.0, 90.0];
-    !flat || all.iter().any(|p| SOLID.contains(&p.kind.as_str()) || !p.object.numbers("ZData").is_empty())
+    !flat
+        || all.iter().any(|p| SOLID.contains(&p.kind.as_str()) || !p.object.numbers("ZData").is_empty())
+        || all.iter().any(|p| p.kind == "scatter" && varied(&p.object))
+            && all.iter().all(|p| SIMPLE.contains(&p.kind.as_str()))
+            && a.rulers().is_none()
+}
+
+/// The points have colors or sizes of their own.
+fn varied(o: &Object) -> bool {
+    let many = |p: &str| o.get(p).filter(Value::is_number).map_or(0, |v| v.numel());
+    let n = many("XData");
+    n > 1 && (many("SizeData") == n || many("CData") == 3 * n || many("CData") == n && n != 3)
 }
 
 /// Colormaps of a figure, and the axes that have a color bar.
@@ -483,7 +497,12 @@ fn text(o: &Object) -> Option<SpaceText> {
 
 fn paths(o: &Object, kind: &str, colors: &Colors<'_>, limits: &[[f64; 2]; 3]) -> Option<Vec<Path>> {
     let scatter = kind == "scatter";
-    let size = if scatter { o.number("SizeData", 36.0).max(0.0).sqrt() } else { o.number("MarkerSize", 6.0) };
+    let sizes = o.numbers(if scatter { "SizeData" } else { "MarkerSize" }).into_iter();
+    let sizes = sizes.map(|s| if scatter { s.max(0.0).sqrt() } else { s } as f32);
+    let mut sizes: Vec<_> = sizes.collect();
+    if sizes.is_empty() {
+        sizes.push(6.0);
+    }
     let filled = o.get("MarkerFaceColor").is_some() && !o.is("MarkerFaceColor", "none");
     let [r, g, b] = ["Color", "CData"].iter().find_map(|p| o.color(p)).unwrap_or([0, 114, 189]);
     let mut path = Path {
@@ -493,7 +512,7 @@ fn paths(o: &Object, kind: &str, colors: &Colors<'_>, limits: &[[f64; 2]; 3]) ->
         pairs: false,
         style: if scatter { LineStyle::None } else { o.style() },
         width: o.number("LineWidth", 0.5) as f32,
-        mark: o.marker().map(|kind| Mark { kind, size: size as f32, filled }),
+        mark: o.marker().map(|kind| Mark { kind, sizes, filled }),
     };
     if kind == "constantline" {
         let at = o.number("Value", f64::NAN);

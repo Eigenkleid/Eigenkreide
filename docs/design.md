@@ -354,7 +354,7 @@ Eigenkleid keeps the objects, the `Matrix` property and the automatic limits. Th
 
 | Part | Decision |
 |---|---|
-| Walk | `group.rs` gives the objects of an axes to the 2-D and the 3-D part. It enters groups and transforms at any depth and multiplies the matrices, the outer one on the left |
+| Walk | `group.rs` gives the objects of an axes to the 2-D and the 3-D part. It enters groups, transforms and plots of graphs at any depth and multiplies the matrices, the outer one on the left |
 | 2-D | the matrix changes the points in the snapshot. Bars, areas, stems and error bars below a transform become polygons and lines, so that they can turn |
 | 3-D | a mesh keeps its data and has a place. A new matrix writes the corners again and keeps the triangles and colors. The change is made with double precision before the logarithm of an axis |
 | 3-D or 2-D | solid objects and `ZData` in groups count too. A matrix that moves points out of the plane does not change the view |
@@ -363,6 +363,7 @@ Eigenkleid keeps the objects, the `Matrix` property and the automatic limits. Th
 | `HandleVisibility` | "off" removes the entry in the legend, and the object is drawn (as in Octave) |
 | Legend | one entry for a group with a `DisplayName`; the names of its children are not used (as in Octave) |
 | Constant lines | a transform does not move them |
+| Scatter plots | points with their own colors or sizes use the 3-D part, also in a flat view. With bars, areas, error bars or a right axis they stay in the 2-D part, with one color and size |
 
 Missing in Eigenkleid: `makehgtform`, clicks on objects below a transform, and the `ButtonDownFcn` of a group for a click on
 its child.

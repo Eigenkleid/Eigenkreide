@@ -439,9 +439,9 @@ fn dots(p: &Path, view: &View) -> Vec<Dot> {
     };
     let dot = m.kind == '.';
     let shape = shape | if m.filled || dot { 16 } else { 0 };
-    let size = if dot { m.size / 3.0 } else { m.size };
+    let size = |k: usize| m.sizes[k.min(m.sizes.len() - 1)] / if dot { 3.0 } else { 1.0 };
     let color = |k: usize| p.colors[k.min(p.colors.len() - 1)];
     let points = p.points.iter().map(|q| view.normalize(*q)).enumerate();
     let points = points.filter(|(k, n)| n.iter().all(|x| x.is_finite()) && color(*k)[3] > 0);
-    points.map(|(k, n)| Dot { at: n.map(|x| x as f32), color: color(k), size, shape }).collect()
+    points.map(|(k, n)| Dot { at: n.map(|x| x as f32), color: color(k), size: size(k), shape }).collect()
 }

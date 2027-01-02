@@ -85,7 +85,7 @@ fn depth_transparency_clipping_and_marks() {
         pairs: false,
         style: LineStyle::Solid,
         width: 4.0,
-        mark: Some(Mark { kind: 's', size: 20.0, filled: true }),
+        mark: Some(Mark { kind: 's', sizes: vec![20.0], filled: true }),
     }];
     let s = Arc::new(s);
     assert_eq!(pixel(&r, &s, [0.0, 90.0], 0.5, 0.5), [0, 128, 0, 255], "line");

@@ -206,7 +206,7 @@ impl Object {
         self.other(8).and_then(|v| Object::new(unsafe { kreide_value_object(v.raw()) }))
     }
     /// Both y-axes, left and right.
-    fn rulers(&self) -> Option<[Ruler; 2]> {
+    pub fn rulers(&self) -> Option<[Ruler; 2]> {
         let side = self.side();
         let text = |k| self.other(k).map(|v| lines(&v)).unwrap_or_default();
         let color = self.other(6)?.reals();

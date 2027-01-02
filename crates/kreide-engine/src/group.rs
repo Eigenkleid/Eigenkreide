@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-//! The objects of axes, also those in groups (hggroup) and transforms (hgtransform).
+//! The objects of axes, also those in groups (hggroup), transforms (hgtransform) and plots of graphs (graphplot).
 use crate::figure::Object;
 
 /// Moves the points of an object, for example turns them.
@@ -61,7 +61,7 @@ fn collect(o: Object, place: Placement, group: Option<&mut String>, all: &mut Ve
     }
     let kind = o.kind();
     let own = || if o.is("HandleVisibility", "off") { String::new() } else { o.string("DisplayName") };
-    if !matches!(kind.as_str(), "hggroup" | "hgtransform") {
+    if !matches!(kind.as_str(), "hggroup" | "hgtransform" | "graphplot") {
         let name = match group {
             Some(_) if matches!(kind.as_str(), "text" | "light") => String::new(),
             Some(g) => std::mem::take(g),
