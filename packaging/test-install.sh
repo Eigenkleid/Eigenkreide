@@ -47,6 +47,7 @@ void mexFunction(int nl, mxArray *l[], int nr, const mxArray *r[]) { l[0] = mxCr
 C
 is "a MEX file of $ek" "$(cd "$work" && "$ek" -e 'mex twice.c; fprintf("%d", twice(21))' | tail -c 2)" 42
 case $("$ekg" --help) in "usage: eigenkreide"*) ;; *) fail "ekg --help gives no help" ;; esac
+case $("$ekg" --version) in "eigenkreide "[0-9]*) ;; *) fail "ekg --version gives no version" ;; esac
 
 if [ "$(uname)" != Darwin ] && [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
   echo "test-install: passed, but without a display ekg did not open a window"

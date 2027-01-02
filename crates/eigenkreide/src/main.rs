@@ -18,7 +18,9 @@ const USAGE: &str = "usage: eigenkreide [options] [folder]
   --empty                 as --new, in the last folder
   -r <code>               run code at the start
   --notices               write the license notices of other authors
-  --no-mcp                do not let MCP clients control the window";
+  --no-mcp                do not let MCP clients control the window
+  --version               write the version
+  -h, --help              write this help";
 
 fn stop(text: &str) -> ! {
     eprintln!("eigenkreide: {text}");
@@ -59,6 +61,10 @@ fn main() {
             "-w" | "--workbench" | "--workspace" if args.peek().is_some() => name = args.next(),
             "--notices" => {
                 print!("{}", eigenkreide::about::notices());
+                return;
+            }
+            "--version" => {
+                println!("eigenkreide {}", env!("CARGO_PKG_VERSION"));
                 return;
             }
             "-h" | "--help" => {

@@ -19,7 +19,7 @@ One build and one installation give two programs:
 | `ekg`, or `eigenkreide` | the program with graphics |
 | `ek`, or `eigenkleid` | the command-line program of Eigenkleid, for example `ek -e "disp(1+1)"` or `ek file.m` |
 
-Both come from the same commit of Eigenkleid, and use the same settings and history in `~/.eigenkleid`.
+`ekg --version` writes the version. Both programs come from the same commit of Eigenkleid, and use the same settings and history in `~/.eigenkleid`.
 
 ## Install from source
 
